@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelUs | Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    :root{
+        --pink:#ffb7c5; --pink-light:#ffdae0; --blue:#a2d2ff; --blue-dark:#7eb8da;
+        --text:#7a8a92;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{
+        background:#fdfbfb; font-family:'Quicksand', sans-serif; color:var(--text);
+        min-height:100vh; display:flex; justify-content:center; align-items:flex-start;
+        padding:40px 16px;
+    }
+    .wrap{ width:100%; max-width:620px; }
+    .brand{
+        font-family:'Press Start 2P', cursive; font-size:14px; color:var(--pink);
+        text-align:center; margin-bottom:6px;
+    }
+    .sub{ text-align:center; font-size:13px; margin-bottom:28px; }
+
+    .steps{ display:flex; justify-content:center; gap:8px; margin-bottom:28px; }
+    .dot{ width:10px; height:10px; border-radius:50%; background:var(--pink-light); transition:.2s; }
+    .dot.active{ background:var(--pink); transform:scale(1.3); }
+    .dot.done{ background:var(--blue); }
+
+    .card{
+        background:#fff; border:5px solid var(--pink-light); border-radius:26px;
+        box-shadow:0 8px 0 var(--blue); padding:32px 28px; display:none;
+    }
+    .card.active{ display:block; }
+
+    h2{ font-family:'Press Start 2P', cursive; font-size:13px; color:var(--blue-dark); margin-bottom:18px; line-height:1.8; }
+    p{ font-size:13px; line-height:1.9; margin-bottom:14px; }
+    ol,ul{ font-size:13px; line-height:2; margin:0 0 16px 20px; }
+    a.link{ color:var(--blue-dark); font-weight:700; }
+
+    .codebox{
+        background:#f7f9fb; border:2px solid var(--pink-light); border-radius:12px;
+        padding:14px; font-family:monospace; font-size:11px; white-space:pre-wrap;
+        word-break:break-all; max-height:160px; overflow:auto; margin-bottom:12px; position:relative;
+    }
+    .copy-btn{
+        display:inline-block; background:var(--blue); color:#fff; border:none;
+        padding:8px 16px; border-radius:8px; font-size:11px; cursor:pointer; margin-bottom:16px;
+        font-family:'Quicksand',sans-serif; font-weight:700;
+    }
+    .copy-btn:hover{ background:var(--blue-dark); }
+
+    textarea, input[type=text], input[type=date], input[type=url]{
+        width:100%; padding:12px 14px; border:3px solid var(--pink-light); border-radius:12px;
+        font-family:monospace; font-size:12px; outline:none; margin-bottom:14px; color:#555;
+    }
+    input[type=text]:focus, textarea:focus, input[type=url]:focus, input[type=date]:focus{ border-color:var(--blue); }
+    label.field-label{ display:block; font-size:12px; font-weight:700; margin-bottom:6px; color:var(--blue-dark); }
+
+    .btn-row{ display:flex; justify-content:space-between; margin-top:10px; gap:10px; }
+    .btn{
+        border:none; padding:14px 22px; border-radius:12px; cursor:pointer;
+        font-family:'Press Start 2P', cursive; font-size:9px; color:#fff; transition:.2s;
+    }
+    .btn.next{ background:var(--blue); margin-left:auto; }
+    .btn.next:hover{ background:var(--blue-dark); transform:scale(1.03); }
+    .btn.back{ background:#e2e2e2; color:#888; }
+    .btn.back:hover{ background:#d5d5d5; }
+    .btn.finish{ background:var(--pink); margin-left:auto; }
+    .btn.finish:hover{ background:#ff9aa8; }
+
+    .err{ color:#ff6b81; font-size:12px; margin-bottom:10px; min-height:16px; }
+    .hint{ font-size:11px; color:#b7c2c7; margin-top:-8px; margin-bottom:14px; }
+    .success-box{ text-align:center; }
+    .success-box .emoji{ font-size:44px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="brand">✧ PixelUs ✧</div>
+    <div class="sub">Let's connect your own private space — takes about 5 minutes, no coding needed 💗</div>
+
+    <div class="steps">
+        <div class="dot active" data-dot="1"></div>
+        <div class="dot" data-dot="2"></div>
+        <div class="dot" data-dot="3"></div>
+        <div class="dot" data-dot="4"></div>
+    </div>
+
+    <div class="card active" data-step="1">
+        <h2>WELCOME TO<br>PIXELUS ✧</h2>
+        <p>PixelUs is a little private world for you and your person — memories, a shared board, a chat bubble, doodles, and a "time together" counter.</p>
+        <p>It runs completely free, and <b>your data belongs only to you</b>: everything is stored in a database and Google Drive folder that you set up yourself in the next steps. Nobody else — not even the person who made this template — can see it.</p>
+        <p>You'll need two free accounts to finish setup:</p>
+        <ul>
+            <li>A free <b>Firebase</b> project (Google) — stores your accounts, chat, board & memories dates</li>
+            <li>A free <b>Google Drive</b> folder — stores your photos & videos</li>
+        </ul>
+        <div class="btn-row"><button class="btn next" data-goto="2">LET'S GO →</button></div>
+    </div>
+
+    <div class="card" data-step="2">
+        <h2>1. CONNECT<br>FIREBASE</h2>
+        <ol>
+            <li>Go to <a class="link" href="https://console.firebase.google.com/" target="_blank">console.firebase.google.com</a> and click "Add project" (free plan is enough)</li>
+            <li>Inside your project, click the <b>&lt;/&gt; (web)</b> icon to register a web app</li>
+            <li>Firebase will show you a code block with <code>const firebaseConfig = {...}</code> — copy the whole thing and paste it below</li>
+            <li>In the left menu enable: <b>Authentication → Email/Password</b>, and <b>Firestore Database</b> (start in test mode, or set rules so only signed-in users can read/write)</li>
+        </ol>
+        <label class="field-label">Paste your firebaseConfig here:</label>
+        <textarea id="firebaseInput" rows="7" placeholder='const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  ...
+};'></textarea>
+        <div class="err" id="firebaseErr"></div>
+        <div class="btn-row">
+            <button class="btn back" data-goto="1">← BACK</button>
+            <button class="btn next" id="toStep3">NEXT →</button>
+        </div>
+    </div>
+
+    <div class="card" data-step="3">
+        <h2>2. CONNECT<br>GOOGLE DRIVE</h2>
+        <p>This lets your Memories page pull photos automatically from a folder you own.</p>
+        <ol>
+            <li>Create a folder in <a class="link" href="https://drive.google.com/" target="_blank">Google Drive</a>, e.g. "Our Memories". Set sharing to <b>"Anyone with the link → Viewer"</b>, then copy its share link below.</li>
+            <li>Go to <a class="link" href="https://script.google.com/" target="_blank">script.google.com</a> → New project. Delete the default code and paste this instead:</li>
+        </ol>
+        <div class="codebox" id="scriptCode">function doGet(e) {
+  var folderId = e.parameter.folderId;
+  if (!folderId) {
+    return ContentService.createTextOutput(JSON.stringify({error:"Missing folderId"}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var folder = DriveApp.getFolderById(folderId);
+  var files = folder.getFiles();
+  var result = [];
+  while (files.hasNext()) {
+    var f = files.next();
+    result.push({ id: f.getId(), name: f.getName(), type: f.getMimeType() });
+  }
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}</div>
+        <button class="copy-btn" id="copyScriptBtn">📋 COPY CODE</button>
+        <ol start="3">
+            <li>Click <b>Deploy → New deployment → Web app</b>. Set "Who has access" to <b>Anyone</b>, then Deploy and authorize it with your Google account.</li>
+            <li>Copy the <b>Web app URL</b> it gives you and paste it below, along with your folder link.</li>
+        </ol>
+        <label class="field-label">Web app URL:</label>
+        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/XXXX/exec">
+        <label class="field-label">Drive folder share link:</label>
+        <input type="url" id="folderUrlInput" placeholder="https://drive.google.com/drive/folders/XXXX?usp=sharing">
+        <div class="err" id="driveErr"></div>
+        <div class="hint">Not ready yet? You can skip this and connect Drive later from Creator Mode.</div>
+        <div class="btn-row">
+            <button class="btn back" data-goto="2">← BACK</button>
+            <button class="btn next" id="toStep4">NEXT →</button>
+        </div>
+    </div>
+
+    <div class="card" data-step="4">
+        <h2>3. ABOUT<br>YOU TWO</h2>
+        <label class="field-label">What should we call you both? (optional)</label>
+        <input type="text" id="namesInput" placeholder="e.g. Sara & Omar">
+        <label class="field-label">When did your story start?</label>
+        <input type="date" id="dateInput">
+        <div class="hint">This powers the "time together" counter on your Home page — you can change it later in Creator Mode.</div>
+        <div class="err" id="finalErr"></div>
+        <div class="btn-row">
+            <button class="btn back" data-goto="3">← BACK</button>
+            <button class="btn finish" id="finishBtn">SAVE & ENTER ✧</button>
+        </div>
+    </div>
+
+    <div class="card" data-step="done">
+        <div class="success-box">
+            <div class="emoji">🎉</div>
+            <h2>YOU'RE ALL SET!</h2>
+            <p>Your private world is ready. Create your account to get started.</p>
+            <button class="btn finish" id="goLoginBtn" style="margin:0 auto;display:block;">GO TO LOGIN →</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+import { saveConfig, loadConfig } from "./js/pixelus-config.js";
+
+const cards = document.querySelectorAll('.card');
+const dots = document.querySelectorAll('.dot');
+
+function showStep(step) {
+    cards.forEach(c => c.classList.toggle('active', c.dataset.step == step));
+    dots.forEach(d => {
+        const n = Number(d.dataset.dot);
+        d.classList.toggle('active', n == step);
+        d.classList.toggle('done', n < Number(step) || step === 'done');
+    });
+}
+
+document.querySelectorAll('[data-goto]').forEach(btn => {
+    btn.addEventListener('click', () => showStep(btn.dataset.goto));
+});
+
+let firebaseConfig = null;
+
+function extractFirebaseConfigObject(text) {
+
+    const anchor = text.indexOf('firebaseConfig');
+    if (anchor === -1) return null;
+
+    const braceStart = text.indexOf('{', anchor);
+    if (braceStart === -1) return null;
+
+    let depth = 0, i = braceStart;
+    for (; i < text.length; i++) {
+        if (text[i] === '{') depth++;
+        else if (text[i] === '}') {
+            depth--;
+            if (depth === 0) { i++; break; }
+        }
+    }
+    if (depth !== 0) return null;
+    return text.slice(braceStart, i);
+}
+
+document.getElementById('toStep3').addEventListener('click', () => {
+    const raw = document.getElementById('firebaseInput').value.trim();
+    const errEl = document.getElementById('firebaseErr');
+    errEl.textContent = '';
+
+    if (!raw) { errEl.textContent = 'Please paste your firebaseConfig first.'; return; }
+
+    try {
+        const objText = extractFirebaseConfigObject(raw);
+        if (!objText) throw new Error('no object found');
+
+        const parsed = new Function('return (' + objText + ')')();
+        if (!parsed.apiKey || !parsed.projectId) throw new Error('missing required fields');
+        firebaseConfig = parsed;
+        showStep('3');
+    } catch (e) {
+        errEl.textContent = "Couldn't read that config — make sure you pasted the full firebaseConfig object.";
+    }
+});
+
+document.getElementById('toStep4').addEventListener('click', () => {
+    showStep('4');
+});
+
+document.getElementById('copyScriptBtn').addEventListener('click', () => {
+    const code = document.getElementById('scriptCode').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('copyScriptBtn');
+        const old = btn.textContent;
+        btn.textContent = '✔ COPIED!';
+        setTimeout(() => btn.textContent = old, 1500);
+    });
+});
+
+function extractFolderId(url) {
+    if (!url) return '';
+    const m = url.match(/folders\/([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : '';
+}
+
+document.getElementById('finishBtn').addEventListener('click', () => {
+    const finalErr = document.getElementById('finalErr');
+    finalErr.textContent = '';
+
+    if (!firebaseConfig) { finalErr.textContent = 'Firebase setup is missing — go back to step 1.'; return; }
+
+    const dateVal = document.getElementById('dateInput').value;
+    if (!dateVal) { finalErr.textContent = 'Please pick your start date — this powers your timer on Home.'; return; }
+
+    const scriptUrl = document.getElementById('scriptUrlInput').value.trim();
+    const folderUrl = document.getElementById('folderUrlInput').value.trim();
+    const folderId = extractFolderId(folderUrl);
+    const names = document.getElementById('namesInput').value.trim();
+
+    const config = {
+        firebase: firebaseConfig,
+        driveScriptUrl: scriptUrl,
+        driveFolderUrl: folderUrl,
+        driveFolderId: folderId,
+        startDate: dateVal,
+        coupleNames: names
+    };
+
+    saveConfig(config);
+    showStep('done');
+});
+
+document.getElementById('goLoginBtn').addEventListener('click', () => {
+    window.location.href = 'login.html';
+});
+
+const existing = loadConfig();
+if (existing) {
+    if (existing.firebase) {
+        document.getElementById('firebaseInput').value = JSON.stringify(existing.firebase, null, 2);
+        firebaseConfig = existing.firebase;
+    }
+    document.getElementById('scriptUrlInput').value = existing.driveScriptUrl || '';
+    document.getElementById('folderUrlInput').value = existing.driveFolderUrl || '';
+    document.getElementById('namesInput').value = existing.coupleNames || '';
+    document.getElementById('dateInput').value = existing.startDate || '';
+}
+</script>
+</body>
+</html>

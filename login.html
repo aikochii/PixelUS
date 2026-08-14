@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Dreamy Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-pink: #ffdae0;
+            --soft-blue: #add8e6;
+            --white: #ffffff;
+            --text-color: #88a0a8;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            background: #fdfbfb;
+            font-family: 'Press Start 2P', cursive;
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: 35px;
+            border: 6px solid var(--primary-pink);
+            box-shadow: 0 10px 0 var(--soft-blue);
+            width: 340px; text-align: center;
+        }
+
+        @media (max-width: 400px) {
+            .login-card { width: 90vw; padding: 30px 22px; }
+            h2 { font-size: 12px; }
+        }
+
+        h2 { font-size: 14px; color: var(--soft-blue); margin-bottom: 30px; }
+
+        .input-group { margin-bottom: 15px; position: relative; }
+
+        input {
+            width: 100%; padding: 15px;
+            border: 3px solid var(--primary-pink);
+            border-radius: 12px; font-family: 'Press Start 2P', cursive;
+            font-size: 8px; outline: none; box-sizing: border-box;
+            color: var(--text-color);
+        }
+
+        input:focus { border-color: var(--soft-blue); }
+
+        .forgot-link {
+            display: block; text-align: right; font-size: 7px;
+            color: var(--text-color); text-decoration: none;
+            margin-bottom: 15px; cursor: pointer;
+        }
+        .forgot-link:hover { color: var(--soft-blue); }
+
+        .remember-me {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 7px; color: var(--text-color);
+            margin-bottom: 15px; cursor: pointer;
+        }
+        .remember-me input { width: auto; padding: 0; margin: 0; }
+
+        .btn-container { display: flex; flex-direction: column; gap: 10px; margin-top: 5px; }
+
+        .btn {
+            border: none; padding: 15px; border-radius: 12px;
+            cursor: pointer; font-family: 'Press Start 2P', cursive;
+            font-size: 9px; color: white; transition: 0.2s;
+        }
+
+        .login-btn { background: var(--soft-blue); }
+        .login-btn:hover { background: #96c9d9; transform: scale(1.02); }
+
+        .signup-btn { background: var(--primary-pink); }
+        .signup-btn:hover { background: #ffccd5; transform: scale(1.02); }
+
+        .note { font-size: 7px; color: #ccc; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <h2>✧ LOGIN ✧</h2>
+
+        <div class="input-group">
+            <input type="email" id="email" placeholder="EMAIL...">
+        </div>
+
+        <div class="input-group">
+            <input type="password" id="password" placeholder="PASSWORD...">
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label class="remember-me">
+                <input type="checkbox" id="rememberMe" checked> REMEMBER ME
+            </label>
+            <span class="forgot-link" id="forgotBtn">FORGOT?</span>
+        </div>
+
+        <div class="btn-container">
+            <button class="btn login-btn" id="loginBtn">ENTER WORLD</button>
+            <button class="btn signup-btn" id="signupBtn">CREATE ACCOUNT</button>
+        </div>
+
+        <p class="note">A safe place for our memories <33</p>
+    </div>
+
+<script type="module">
+  import {
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence,
+      onAuthStateChanged,
+      signOut
+  } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  import { auth, db } from "./js/pixelus-config.js";
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function generateRandomCode(length = 6) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < length; i++) { result += chars.charAt(Math.floor(Math.random() * chars.length)); }
+    return result;
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user && user.emailVerified) {
+
+      window.location.href = "wavingpage.html";
+    }
+  });
+
+  document.getElementById('loginBtn').onclick = async () => {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const rememberMe = document.getElementById('rememberMe').checked;
+
+    if (!emailRegex.test(email)) {
+      alert("Please enter a valid email format! ");
+      return;
+    }
+
+    try {
+      const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+      await setPersistence(auth, persistence);
+
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      if (user.emailVerified) {
+        alert("Welcome back! ❤️");
+
+        window.location.href = "wavingpage.html";
+      } else {
+        alert("Please verify your email first! Check your inbox.");
+        await signOut(auth);
+      }
+    } catch (error) {
+      alert("Invalid email or password. Please try again!");
+    }
+  };
+
+  document.getElementById('forgotBtn').onclick = async () => {
+    const email = document.getElementById('email').value.trim();
+
+    if (!email || !emailRegex.test(email)) {
+      alert("Please enter your email first to reset the password! ");
+      return;
+    }
+
+    try {
+      await sendPasswordResetEmail(auth, email);
+      alert("Reset link sent! Check your inbox. ");
+    } catch (error) {
+      alert("Error: " + error.message);
+    }
+  };
+
+  document.getElementById('signupBtn').onclick = async () => {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (!emailRegex.test(email)) {
+      alert("Invalid email format! Real email required.");
+      return;
+    }
+
+    if (password.length < 6) {
+      alert("Password must be at least 6 characters! ");
+      return;
+    }
+
+    try {
+
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      await sendEmailVerification(user);
+
+      const userDocRef = doc(db, "users", user.uid);
+      await setDoc(userDocRef, {
+        username: email.split('@')[0],
+        email: email,
+        linkCode: generateRandomCode(),
+        partnerID: "",
+        createdAt: new Date(),
+        layout: []
+      }, { merge: true });
+
+      alert("Account created! Verification link sent. ✨");
+      await signOut(auth);
+    } catch (error) {
+      if (error.code === 'auth/email-already-in-use') {
+        alert("This email is already registered in Auth!");
+      } else {
+        alert("Error: " + error.message);
+      }
+    }
+  };
+</script>
+</body>
+</html>

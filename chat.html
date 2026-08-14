@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelUs | Our Bubble</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --my-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            --pink-bg: #fffcfd;
+            --soft-pink: #ffdae0;
+            --text-gray: #666;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: #ffffff; font-family: 'Quicksand', sans-serif;
+            display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+            background-image: radial-gradient(#ffdae0 0.5px, transparent 0.5px); background-size: 20px 20px;
+        }
+
+        .chat-header {
+            padding: 15px 20px; border-bottom: 1px solid var(--soft-pink);
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px);
+            display: flex; justify-content: space-between; align-items: center; z-index: 100;
+        }
+        .header-title { font-family: 'Press Start 2P', cursive; font-size: 8px; color: #ff9a9e; }
+        .btn-back { background: var(--my-gradient); border: none; padding: 8px 15px; border-radius: 12px; color: white; cursor: pointer; font-size: 10px; font-weight: bold; }
+
+        #chat-window { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+
+        .msg-container { display: flex; align-items: flex-end; gap: 10px; max-width: 85%; animation: fadeIn 0.3s ease; }
+        .my-row { align-self: flex-end; flex-direction: row-reverse; }
+        .their-row { align-self: flex-start; }
+
+        .avatar {
+            width: 42px; height: 42px; border-radius: 14px; object-fit: cover;
+            border: 2px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.1); cursor: pointer;
+        }
+
+        .msg-content { display: flex; flex-direction: column; gap: 4px; }
+        .my-row .msg-content { align-items: flex-end; }
+        .sender-name { font-size: 11px; font-weight: 700; color: #ff9a9e; margin-bottom: 2px; }
+        .their-row .sender-name { color: #8cb9ca; margin-left: 4px; }
+
+        .bubble {
+            padding: 12px 18px; border-radius: 20px; font-size: 14px; line-height: 1.5;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s;
+        }
+        .bubble:active { transform: scale(0.96); opacity: 0.9; }
+        .my-bubble { background: var(--my-gradient); color: white; border-bottom-right-radius: 4px; }
+        .their-bubble { background: white; color: var(--text-gray); border-bottom-left-radius: 4px; border: 1px solid #f0f0f0; }
+
+        .msg-menu {
+            position: fixed; background: white; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            display: none; flex-direction: column; z-index: 2000; overflow: hidden; border: 1px solid var(--soft-pink);
+            min-width: 140px; animation: popScale 0.2s ease;
+        }
+        @keyframes popScale { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .menu-item { padding: 12px 15px; font-size: 13px; font-weight: 600; cursor: pointer; color: #ff9a9e; transition: 0.2s; border-bottom: 1px solid #fff5f7; }
+        .menu-item:hover { background: #fff5f7; }
+        .menu-item.delete { color: #ff4d6d; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1500; display: none; background: rgba(0,0,0,0.02); }
+
+        .input-wrapper { padding: 20px; background: white; border-top: 1px solid var(--soft-pink); }
+        .input-area { display: flex; gap: 10px; align-items: center; background: #fff5f7; padding: 5px 15px; border-radius: 30px; border: 1px solid var(--soft-pink); }
+        #message-input { flex: 1; border: none; background: transparent; padding: 12px; outline: none; font-family: 'Quicksand'; font-size: 14px; }
+        #send-btn { background: var(--my-gradient); border: none; color: white; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+
+        .guide-overlay-container {
+            position: fixed; bottom: 25px; right: 20px; z-index: 4000;
+            display: flex; align-items: flex-end; flex-direction: row-reverse; pointer-events: none;
+            animation: fadeInGuide 0.5s ease-out;
+        }
+        @keyframes fadeInGuide { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .guide-bubble {
+            background: transparent; border: none; border-radius: 0;
+            padding: 30px 35px; width: 480px; height: 200px; box-shadow: none;
+            font-family: 'Press Start 2P', cursive; font-size: 8.5px;
+            color: #4a5568; line-height: 1.9; position: relative; pointer-events: auto;
+            background-image: url('img/bub.png'); background-size: 100% 100%; background-repeat: no-repeat;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+        }
+        .guide-bubble-text {
+            width: 100%; word-break: break-word; z-index: 2; padding: 10px;
+            white-space: pre-line;
+        }
+        .bouncing-pet {
+            width: 95px; height: 95px; object-fit: contain;
+            animation: bouncePet 0.8s infinite alternate ease-in-out;
+            pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+            margin-left: -38px; margin-bottom: 18px; z-index: 10;
+        }
+        @keyframes bouncePet {
+            from { transform: translateY(0) rotate(-5deg); }
+            to { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 600px) {
+            .guide-overlay-container { right: 10px; bottom: 15px; max-width: 96vw; }
+            .guide-bubble { width: 78vw; height: auto; min-height: 150px; padding: 20px 18px; font-size: 7px; }
+            .bouncing-pet { width: 65px; height: 65px; margin-left: -25px; margin-bottom: 10px; }
+            .header-title { font-size: 7px; }
+            .avatar { width: 36px; height: 36px; }
+            .bubble { font-size: 13px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-header">
+        <button class="btn-back" onclick="window.location.href='home.html'">BACK</button>
+        <div class="header-title">✧ OUR BUBBLE ✧</div>
+        <div style="width:40px"></div>
+    </div>
+
+    <div id="chat-window"></div>
+
+    <div id="overlay" class="overlay"></div>
+    <div id="msgMenu" class="msg-menu">
+        <div class="menu-item" id="copyBtn">Copy Text 📋</div>
+        <div class="menu-item delete" id="deleteBtn">Delete ✕</div>
+    </div>
+
+    <div class="input-wrapper" id="inputWrapperSection">
+        <div class="input-area">
+            <input type="text" id="message-input" placeholder="Type a message..." autocomplete="off">
+            <button id="send-btn">➤</button>
+        </div>
+    </div>
+
+    <div id="newFeatureGuideContainer"></div>
+
+    <script type="module">
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, deleteDoc, doc, getDoc, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { auth, db } from "./js/pixelus-config.js";
+
+        let myUID = "";
+        let myPartnerID = "";
+        let usersMap = {};
+        let activeMsgId = "";
+        let activeText = "";
+
+        function playTypingSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300 + Math.random() * 200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function typeWriterEffect(elementId, text, speed = 40) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerHTML = "";
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    playTypingSound();
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function showRestrictionGuide() {
+            const container = document.getElementById('newFeatureGuideContainer');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="guide-overlay-container">
+                    <img src="img/warn.png" class="bouncing-pet" title="Click me!" onclick="location.href='home.html'">
+                    <div class="guide-bubble">
+                        <div class="guide-bubble-text" id="guideTypingText"></div>
+                    </div>
+                </div>
+            `;
+
+            const warningMsg = "\nOops!\nYou need to link with your partner";
+
+            setTimeout(() => {
+                typeWriterEffect('guideTypingText', warningMsg, 40);
+            }, 300);
+
+            const chatWindow = document.getElementById('chat-window');
+            const inputWrapper = document.getElementById('inputWrapperSection');
+            if(chatWindow) {
+                chatWindow.style.opacity = "0.2";
+                chatWindow.style.pointerEvents = "none";
+            }
+            if(inputWrapper) {
+                inputWrapper.style.opacity = "0.2";
+                inputWrapper.style.pointerEvents = "none";
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                myUID = user.uid;
+                const userRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (userSnap.exists() && userSnap.data().partnerID) {
+                    myPartnerID = userSnap.data().partnerID;
+                    syncData();
+                } else {
+                    showRestrictionGuide();
+                }
+            } else {
+                window.location.href = "login.html";
+            }
+        });
+
+        function syncData() {
+            onSnapshot(collection(db, "users"), (snapshot) => {
+                snapshot.forEach(d => {
+                    usersMap[d.id] = {
+                        avatar: d.data().avatar || `https://ui-avatars.com/api/?name=${d.data().username || 'User'}&background=ffdae0&color=ff9a9e`,
+                        username: d.data().username || "Bestie"
+                    };
+                });
+
+                const currentPair = [myUID, myPartnerID].sort();
+
+                const q = query(
+                    collection(db, "chats"),
+                    where("pair", "==", currentPair),
+                    orderBy("timestamp", "asc")
+                );
+
+                const qFallback = query(
+                    collection(db, "chats"),
+                    where("pair", "==", currentPair)
+                );
+
+                onSnapshot(q, renderChat, (error) => {
+                    console.warn("Firestore Index not ready yet. Using client-side sorting backup...", error);
+
+                    onSnapshot(qFallback, (fallbackSnapshot) => {
+                        const docsArray = [];
+                        fallbackSnapshot.forEach(docSnap => {
+                            docsArray.push(docSnap);
+                        });
+
+                        docsArray.sort((a, b) => {
+                            const tA = a.data().timestamp?.toMillis() || 0;
+                            const tB = b.data().timestamp?.toMillis() || 0;
+                            return tA - tB;
+                        });
+
+                        renderChat(docsArray);
+                    });
+                });
+            });
+        }
+
+        function renderChat(snapshotOrArray) {
+            const windowDiv = document.getElementById('chat-window');
+            windowDiv.innerHTML = "";
+
+            snapshotOrArray.forEach(docSnap => {
+                const data = docSnap.data();
+                const isMine = data.senderId === myUID;
+                const info = usersMap[data.senderId] || {
+                    avatar: `https://ui-avatars.com/api/?name=User&background=ffdae0&color=ff9a9e`,
+                    username: "Bestie"
+                };
+
+                const container = document.createElement('div');
+                container.className = `msg-container ${isMine ? 'my-row' : 'their-row'}`;
+
+                const avatar = document.createElement('img');
+                avatar.src = info.avatar;
+                avatar.className = 'avatar';
+                avatar.onclick = () => window.location.href = `profile.html?user=${data.senderId}`;
+
+                const content = document.createElement('div');
+                content.className = 'msg-content';
+                content.innerHTML = `<span class="sender-name">${isMine ? 'You' : info.username}</span>`;
+
+                const bubble = document.createElement('div');
+                bubble.className = `bubble ${isMine ? 'my-bubble' : 'their-bubble'}`;
+                bubble.innerText = data.text;
+
+                bubble.onclick = (e) => openMenu(e, docSnap.id, data.text, isMine);
+
+                content.appendChild(bubble);
+                container.appendChild(avatar);
+                container.appendChild(content);
+                windowDiv.appendChild(container);
+            });
+
+            setTimeout(() => {
+                windowDiv.scrollTo({ top: windowDiv.scrollHeight, behavior: 'smooth' });
+            }, 50);
+        }
+
+        function openMenu(e, id, text, isMine) {
+            const menu = document.getElementById('msgMenu');
+            const overlay = document.getElementById('overlay');
+            activeMsgId = id;
+            activeText = text;
+
+            document.getElementById('deleteBtn').style.display = isMine ? "block" : "none";
+            menu.style.display = "flex";
+            overlay.style.display = "block";
+
+            let x = e.clientX;
+            let y = e.clientY;
+            if (x + 150 > window.innerWidth) x -= 140;
+            if (y + 100 > window.innerHeight) y -= 100;
+
+            menu.style.left = `${x}px`;
+            menu.style.top = `${y}px`;
+        }
+
+        document.getElementById('overlay').onclick = () => {
+            document.getElementById('msgMenu').style.display = "none";
+            document.getElementById('overlay').style.display = "none";
+        };
+
+        document.getElementById('copyBtn').onclick = () => {
+            navigator.clipboard.writeText(activeText);
+            document.getElementById('overlay').click();
+        };
+
+        document.getElementById('deleteBtn').onclick = async () => {
+            if (confirm("Delete this message?")) {
+                try {
+                    await deleteDoc(doc(db, "chats", activeMsgId));
+                } catch (e) {
+                    console.error("Error deleting:", e);
+                    if (e.code === 'permission-denied') {
+                        alert("Couldn't delete: the database rules are blocking this (permission-denied). This needs a Firestore Security Rules update.");
+                    } else {
+                        alert("Couldn't delete this message, please try again!");
+                    }
+                }
+            }
+            document.getElementById('overlay').click();
+        };
+
+        async function send() {
+            const input = document.getElementById('message-input');
+            const val = input.value.trim();
+            if (!val || !myPartnerID) return;
+
+            const currentPair = [myUID, myPartnerID].sort();
+            input.value = "";
+
+            try {
+                await addDoc(collection(db, "chats"), {
+                    text: val,
+                    senderId: myUID,
+                    receiverId: myPartnerID,
+                    pair: currentPair,
+                    timestamp: serverTimestamp()
+                });
+            } catch (e) {
+                console.error("Error sending: ", e);
+                if (e.code === 'permission-denied') {
+                    alert("Message not sent: the database rules are blocking this (permission-denied). This needs a Firestore Security Rules update.");
+                } else {
+                    alert("Message not sent, please try again!");
+                }
+                input.value = val;
+            }
+        }
+
+        document.getElementById('send-btn').onclick = send;
+        document.getElementById('message-input').onkeypress = (e) => { if(e.key === 'Enter') send(); };
+    </script>
+</body>
+</html>

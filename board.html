@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelUs | Shared Board</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --soft-pink: #ffdae0; --deep-pink: #ffb7c5;
+            --soft-blue: #dcf2ff; --deep-blue: #a3d8f4;
+            --grid-color: rgba(163, 216, 244, 0.2);
+        }
+
+        body {
+            margin: 0; font-family: 'Press Start 2P', cursive;
+            display: flex; height: 100vh; background-color: #fcfcfc;
+            background-image: linear-gradient(var(--grid-color) 1px, transparent 1px),
+                              linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 30px 30px; overflow: hidden;
+        }
+
+        .sidebar {
+            width: 260px; background: white; border-right: 1px solid #eee;
+            display: flex; flex-direction: column; box-shadow: 5px 0 15px rgba(0,0,0,0.05);
+            z-index: 1000; transition: all 0.3s ease;
+        }
+        .sidebar.hidden { margin-left: -260px; }
+        .sidebar-header { padding: 25px; text-align: center; border-bottom: 1px solid #f5f5f5; }
+        .sidebar-header h2 { font-family: 'Press Start 2P', cursive; color: var(--deep-pink); margin: 0; font-size: 10px; }
+        .boards-menu { flex: 1; overflow-y: auto; padding: 15px; }
+        .board-link {
+            padding: 12px; background: #f9f9f9; border-radius: 10px; margin-bottom: 10px;
+            cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            border: 2px solid transparent; transition: 0.3s;
+        }
+        .board-link.active { border-color: var(--deep-pink); background: #fff0f3; }
+        .board-name-input { border: none; background: transparent; color: inherit; font-family: inherit; font-size: 8px; width: 80%; cursor: text; font-weight: 500; }
+
+        .main-container { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; }
+        .top-toolbar {
+            height: 75px; background: white; display: flex; align-items: center;
+            padding: 0 20px; gap: 10px; border-bottom: 1px solid #eee; z-index: 999;
+        }
+        .workspace { flex: 1; overflow: auto; padding: 200px; display: flex; justify-content: center; align-items: center; }
+        #zoomWrapper { transition: transform 0.1s ease-out; transform-origin: center center; display: flex; justify-content: center; align-items: center; }
+
+        .canvas {
+            position: relative; background-color: white; box-shadow: 0 40px 80px rgba(0,0,0,0.2);
+            background-size: 100% 100%; display: none; border-radius: 4px; flex-shrink: 0;
+            background-repeat: no-repeat; width: 1200px; height: 800px;
+        }
+        .canvas.active { display: block; }
+
+        .draggable { position: absolute; cursor: move; z-index: 10; display: flex; flex-direction: column; box-sizing: border-box; background-color: transparent; }
+        .note-item { background: white; padding: 15px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); border-left: 5px solid var(--deep-pink); border-radius: 4px; overflow: hidden; }
+        .img-item { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
+        .img-item img { display: block; width: 100%; height: 100%; pointer-events: none; object-fit: contain; }
+
+        .handle { position: absolute; width: 22px; height: 22px; border-radius: 50%; display: none; color: white; align-items: center; justify-content: center; font-size: 8px; cursor: pointer; border: 2px solid white; z-index: 100; font-weight: bold; }
+        .draggable:hover .handle { display: flex; }
+        .h-del { top: -10px; right: -10px; background: #ff6b6b; }
+        .h-rot { top: -10px; left: -10px; background: var(--deep-blue); }
+        .h-res { bottom: -10px; right: -10px; background: #51cf66; cursor: nwse-resize; }
+
+        .text-editor {
+            position: absolute; top: 85px; left: 50%; transform: translateX(-50%);
+            background: white; padding: 10px 20px; border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: none; gap: 10px; z-index: 2000;
+            border: 1px solid #eee; align-items: center;
+        }
+        .editor-group { display: flex; align-items: center; gap: 5px; border-right: 1px solid #eee; padding-right: 10px; }
+        .txt-content { flex: 1; width: 100%; height: 100%; outline: none; word-break: break-word; overflow-y: auto; font-family: 'Press Start 2P', cursive; }
+
+        .btn-tool { background: #f8f8f8; border: 1px solid #eee; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 8px; font-weight: bold; font-family: 'Press Start 2P', cursive; }
+        .btn-tool:hover { background: var(--soft-blue); }
+
+        select, input { font-family: 'Press Start 2P', cursive; font-size: 8px; }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed; top: 0; left: 0; height: 100vh; width: 78vw; max-width: 280px;
+            }
+            .sidebar.hidden { margin-left: -80vw; }
+            .top-toolbar { flex-wrap: wrap; height: auto; padding: 10px; gap: 8px; }
+            .top-toolbar > span#activeTitle { margin-left: 0; width: 100%; order: 10; text-align: center; }
+            .workspace { padding: 60px 20px; }
+            .btn-tool { font-size: 7px; padding: 8px; }
+            .text-editor { width: 92vw; flex-wrap: wrap; justify-content: center; top: auto; bottom: 10px; }
+
+            .draggable .handle { display: flex; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header"><h2>Dream Studio</h2></div>
+        <button class="btn-tool" style="background:var(--deep-pink); color:white; margin:15px; padding:12px;" onclick="window.addNewBoard()">+ New Board</button>
+        <div class="boards-menu" id="boardsMenu"></div>
+    </div>
+
+    <div class="main-container">
+        <div id="textBar" class="text-editor">
+            <div class="editor-group">
+                <select id="tfont" onchange="window.applyStyle()">
+                    <option value="'Press Start 2P'">Pixel (Default)</option>
+                </select>
+                <input type="number" id="tsize" value="8" style="width:55px" onchange="window.applyStyle()">
+            </div>
+            <div class="editor-group">
+                <input type="color" id="tcolor" onchange="window.applyStyle()">
+                <input type="color" id="bcolor" value="#ffffff" onchange="window.applyStyle()">
+            </div>
+            <div class="editor-group">
+                <button class="btn-tool" onclick="window.applyAlign('left')">L</button>
+                <button class="btn-tool" onclick="window.applyAlign('center')">C</button>
+                <button class="btn-tool" onclick="window.applyAlign('right')">R</button>
+            </div>
+        </div>
+
+        <div class="top-toolbar">
+            <button class="btn-tool" onclick="window.toggleSidebar()">☰</button>
+            <div style="display:flex; align-items:center; gap:8px; background:#f8f8f8; padding:5px 12px; border-radius:50px; font-size:8px;">
+                <span>Zoom:</span>
+                <input type="range" id="zoomRange" min="0.5" max="3" step="0.1" value="1" oninput="window.updateZoom(this.value)">
+                <span id="zoomVal">100%</span>
+            </div>
+            <button class="btn-tool" style="background:var(--deep-blue); color:white;" onclick="window.spawn('note')">📝 Note</button>
+            <button class="btn-tool" style="background:var(--deep-blue); color:white;" onclick="document.getElementById('fileInp').click()">🖼️ Image</button>
+            <span id="activeTitle" style="margin-left:auto; font-weight:700; color:var(--deep-pink); font-size:8px;"></span>
+        </div>
+
+        <div class="workspace">
+            <div id="zoomWrapper">
+                <div id="canvasContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="fileInp" hidden onchange="window.handleFile(event)">
+
+    <script type="module">
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { doc, setDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { auth, db } from "./js/pixelus-config.js";
+
+        const guideStyle = document.createElement('style');
+        guideStyle.innerHTML = `
+            .guide-overlay-container {
+                position: fixed; bottom: 25px; right: 20px; z-index: 4000;
+                display: flex; align-items: flex-end; flex-direction: row-reverse; pointer-events: none;
+                animation: fadeInGuide 0.5s ease-out;
+            }
+            @keyframes fadeInGuide { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+            .guide-bubble {
+                background: transparent; border: none; border-radius: 0;
+                padding: 30px 35px; width: 480px; height: 200px; box-shadow: none;
+                font-family: 'Press Start 2P', cursive; font-size: 8px;
+                color: #4a5568; line-height: 1.9; position: relative; pointer-events: auto;
+                background-image: url('img/bub.png'); background-size: 100% 100%; background-repeat: no-repeat;
+                display: flex; align-items: center; justify-content: center;
+                text-align: center; font-weight: 500;
+            }
+            .guide-bubble-text {
+                width: 100%; word-break: break-word; z-index: 2; padding: 10px;
+                white-space: pre-line;
+            }
+            .bouncing-pet {
+                width: 95px; height: 95px; object-fit: contain;
+                animation: bouncePet 0.8s infinite alternate ease-in-out;
+                pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+                margin-left: -38px; margin-bottom: 18px; z-index: 10;
+            }
+            @keyframes bouncePet {
+                from { transform: translateY(0) rotate(-5deg); }
+                to { transform: translateY(-15px) rotate(5deg); }
+            }
+
+            @media (max-width: 600px) {
+                .guide-overlay-container { right: 10px; bottom: 15px; max-width: 96vw; }
+                .guide-bubble { width: 78vw; height: auto; min-height: 150px; padding: 20px 18px; font-size: 6.5px; }
+                .bouncing-pet { width: 65px; height: 65px; margin-left: -25px; margin-bottom: 10px; }
+            }
+        `;
+        document.head.appendChild(guideStyle);
+
+        function playTypingSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300 + Math.random() * 200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function typeWriterEffect(elementId, text, speed = 40) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerHTML = "";
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    playTypingSound();
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function showRestrictionGuide() {
+            const container = document.createElement('div');
+            container.id = 'newFeatureGuideContainer';
+            document.body.appendChild(container);
+
+            container.innerHTML = `
+                <div class="guide-overlay-container">
+                    <img src="img/warn.png" class="bouncing-pet" title="Click me!" onclick="location.href='home.html'">
+                    <div class="guide-bubble">
+                        <div class="guide-bubble-text" id="guideTypingText"></div>
+                    </div>
+                </div>
+            `;
+
+            const warningMsg = "\nOops!\nYou need to link with your \npartner first to unlock shared board!\nClick the key icon (🔑) on Home.";
+
+            setTimeout(() => {
+                typeWriterEffect('guideTypingText', warningMsg, 40);
+            }, 300);
+
+            const mainContainer = document.querySelector('.main-container');
+            if(mainContainer) {
+                mainContainer.style.opacity = "0.2";
+                mainContainer.style.pointerEvents = "none";
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (userSnap.exists() && userSnap.data().partnerID) {
+                    initBoardApp(user.uid, userSnap.data().partnerID);
+                } else {
+                    showRestrictionGuide();
+                }
+            } else {
+                window.location.href = "login.html";
+            }
+        });
+
+        function initBoardApp(myUID, myPartnerID) {
+            const BOARD_IMAGE_URL = 'https://i.postimg.cc/G2zm5Kt1/sboard.jpg';
+            let boards = [];
+            let activeId = null;
+            let isRemoteUpdate = false;
+            let activeElement = null;
+
+            const pairMembers = [myUID, myPartnerID].sort();
+            const studioId = pairMembers.join('_');
+            const studioRef = doc(db, "studios", studioId);
+
+            onSnapshot(studioRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    isRemoteUpdate = true;
+                    const cloudBoards = snapshot.data().boards || [];
+                    renderStudio(cloudBoards);
+                    isRemoteUpdate = false;
+                } else {
+
+                    isRemoteUpdate = true;
+                    boards = [{ id: 'b_' + Date.now(), name: "Our Board ✨", items: [] }];
+                    renderStudio(boards);
+                    isRemoteUpdate = false;
+                    setDoc(studioRef, { members: pairMembers, boards });
+                }
+            });
+
+            async function sync() {
+                if (isRemoteUpdate) return;
+                const data = boards.map(b => {
+                    const canvas = document.getElementById(b.id);
+                    if (!canvas) return b;
+                    const items = Array.from(canvas.querySelectorAll('.draggable')).map(el => {
+                        const txt = el.querySelector('.txt-content');
+                        return {
+                            type: txt ? 'note' : 'img',
+                            content: txt ? txt.innerText : el.querySelector('img').src,
+                            x: el.style.left, y: el.style.top, w: el.style.width, h: el.style.height, r: el.dataset.rot || 0,
+                            fs: txt ? txt.style.fontSize : '', ff: 'Press Start 2P', color: txt ? txt.style.color : '',
+                            bg: el.style.backgroundColor, align: txt ? txt.style.textAlign : ''
+                        };
+                    });
+                    return { id: b.id, name: b.name, items };
+                });
+                const payload = { members: pairMembers, boards: data };
+
+                const approxSizeBytes = new Blob([JSON.stringify(payload)]).size;
+                if (approxSizeBytes > 900000) {
+                    alert("This board is too full (too many/too large images) to save — Firestore has a ~1MB limit per board. Please remove or replace a large image, or move some items to a new board.");
+                    return;
+                }
+
+                try {
+                    await setDoc(studioRef, payload);
+                } catch (e) {
+                    console.error("Board sync failed:", e);
+                    if (e.code === 'permission-denied') {
+                        alert("Couldn't save: the database rules are blocking this (permission-denied). This needs a Firestore Security Rules update.");
+                    } else {
+                        alert("Couldn't save your board changes, please check your connection and try again.");
+                    }
+                }
+            }
+
+            function compressImageFile(file, maxDim = 1000, quality = 0.65) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let { width, height } = img;
+                            if (width > maxDim || height > maxDim) {
+                                if (width >= height) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+                                else { width = Math.round(width * (maxDim / height)); height = maxDim; }
+                            }
+                            const c = document.createElement('canvas');
+                            c.width = width; c.height = height;
+                            const cctx = c.getContext('2d');
+                            cctx.fillStyle = '#ffffff';
+                            cctx.fillRect(0, 0, width, height);
+                            cctx.drawImage(img, 0, 0, width, height);
+                            resolve(c.toDataURL('image/jpeg', quality));
+                        };
+                        img.onerror = () => reject(new Error('Could not read image'));
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = () => reject(new Error('Could not read file'));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function renderStudio(cloudBoards) {
+                const menu = document.getElementById('boardsMenu');
+                const container = document.getElementById('canvasContainer');
+                const oldActiveId = activeId;
+                menu.innerHTML = ''; container.innerHTML = '';
+                boards = cloudBoards;
+
+                boards.forEach((b, idx) => {
+                    const isActive = (oldActiveId === b.id) || (!oldActiveId && idx === 0);
+                    if (isActive) activeId = b.id;
+
+                    const link = document.createElement('div');
+                    link.className = 'board-link' + (isActive ? ' active' : '');
+                    link.id = 'link_' + b.id;
+                    link.innerHTML = `<input class="board-name-input" value="${b.name}" onchange="window.renameBoard('${b.id}', this.value)"> <span onclick="window.deleteBoard('${b.id}', event)">×</span>`;
+                    link.onclick = (e) => { if (e.target.tagName !== 'INPUT') window.switchBoard(b.id); };
+                    menu.appendChild(link);
+
+                    const canvas = document.createElement('div');
+                    canvas.className = 'canvas' + (isActive ? ' active' : '');
+                    canvas.id = b.id;
+                    canvas.style.backgroundImage = `url('${BOARD_IMAGE_URL}')`;
+                    container.appendChild(canvas);
+
+                    b.items.forEach(item => drawItem(canvas, item));
+                    if (isActive) document.getElementById('activeTitle').innerText = b.name.toUpperCase();
+                });
+            }
+
+            function drawItem(canvas, i) {
+                const el = document.createElement('div');
+                el.className = 'draggable ' + (i.type === 'note' ? 'note-item' : 'img-item');
+                el.style.left = i.x; el.style.top = i.y; el.style.width = i.w; el.style.height = i.h;
+                el.style.transform = `rotate(${i.r}deg)`;
+                el.dataset.rot = i.r;
+
+                if (i.type === 'img') {
+                    el.style.backgroundColor = 'transparent';
+                } else {
+                    el.style.backgroundColor = i.bg || 'white';
+                }
+
+                el.innerHTML = `
+                    <div class="handle h-del" onclick="this.parentElement.remove(); window.sync();">×</div>
+                    <div class="handle h-rot">↻</div>
+                    <div class="handle h-res">↘</div>
+                    ${i.type === 'note' ? `<div contenteditable="true" class="txt-content" onfocus="window.selectNote(this)" onblur="window.sync()" style="outline:none; font-family:'Press Start 2P', cursive; font-size:${i.fs || '8px'}; color:${i.color}; text-align:${i.align};">${i.content}</div>` : `<img src="${i.content}">`}
+                `;
+                canvas.appendChild(el);
+                initDraggable(el);
+            }
+
+            function pointerXY(e) {
+                if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            function initDraggable(el) {
+
+                let z, ox, oy;
+                (function () {
+                    const start = (e) => {
+                        if (e.target.classList.contains('handle') || e.target.contentEditable === "true") return;
+                        if (e.cancelable) e.preventDefault();
+                        z = parseFloat(document.getElementById('zoomRange').value);
+                        const p = pointerXY(e);
+                        ox = p.x / z - el.offsetLeft;
+                        oy = p.y / z - el.offsetTop;
+                        const move = (ev) => {
+                            if (ev.cancelable) ev.preventDefault();
+                            const pv = pointerXY(ev);
+                            el.style.left = (pv.x / z - ox) + 'px';
+                            el.style.top = (pv.y / z - oy) + 'px';
+                        };
+                        const end = () => {
+                            document.removeEventListener('mousemove', move);
+                            document.removeEventListener('touchmove', move);
+                            document.removeEventListener('mouseup', end);
+                            document.removeEventListener('touchend', end);
+                            sync();
+                        };
+                        document.addEventListener('mousemove', move);
+                        document.addEventListener('touchmove', move, { passive: false });
+                        document.addEventListener('mouseup', end);
+                        document.addEventListener('touchend', end);
+                    };
+                    el.addEventListener('mousedown', start);
+                    el.addEventListener('touchstart', start, { passive: false });
+                })();
+
+                (function () {
+                    const rotHandle = el.querySelector('.h-rot');
+                    const start = (e) => {
+                        e.stopPropagation();
+                        if (e.cancelable) e.preventDefault();
+                        let startX = pointerXY(e).x;
+                        let r = parseInt(el.dataset.rot) || 0;
+                        const move = (ev) => {
+                            if (ev.cancelable) ev.preventDefault();
+                            const curX = pointerXY(ev).x;
+                            r += (curX - startX);
+                            startX = curX;
+                            el.style.transform = `rotate(${r}deg)`;
+                            el.dataset.rot = r;
+                        };
+                        const end = () => {
+                            document.removeEventListener('mousemove', move);
+                            document.removeEventListener('touchmove', move);
+                            document.removeEventListener('mouseup', end);
+                            document.removeEventListener('touchend', end);
+                            sync();
+                        };
+                        document.addEventListener('mousemove', move);
+                        document.addEventListener('touchmove', move, { passive: false });
+                        document.addEventListener('mouseup', end);
+                        document.addEventListener('touchend', end);
+                    };
+                    rotHandle.addEventListener('mousedown', start);
+                    rotHandle.addEventListener('touchstart', start, { passive: false });
+                })();
+
+                (function () {
+                    const resHandle = el.querySelector('.h-res');
+                    const start = (e) => {
+                        e.stopPropagation();
+                        if (e.cancelable) e.preventDefault();
+                        const z2 = parseFloat(document.getElementById('zoomRange').value);
+                        const sW = el.offsetWidth, sH = el.offsetHeight;
+                        const p0 = pointerXY(e);
+                        const move = (ev) => {
+                            if (ev.cancelable) ev.preventDefault();
+                            const pv = pointerXY(ev);
+                            el.style.width = (sW + (pv.x - p0.x) / z2) + 'px';
+                            el.style.height = (sH + (pv.y - p0.y) / z2) + 'px';
+                        };
+                        const end = () => {
+                            document.removeEventListener('mousemove', move);
+                            document.removeEventListener('touchmove', move);
+                            document.removeEventListener('mouseup', end);
+                            document.removeEventListener('touchend', end);
+                            sync();
+                        };
+                        document.addEventListener('mousemove', move);
+                        document.addEventListener('touchmove', move, { passive: false });
+                        document.addEventListener('mouseup', end);
+                        document.addEventListener('touchend', end);
+                    };
+                    resHandle.addEventListener('mousedown', start);
+                    resHandle.addEventListener('touchstart', start, { passive: false });
+                })();
+            }
+
+            window.addNewBoard = () => { boards.push({ id: 'b_'+Date.now(), name: "New Board ✨", items: [] }); sync(); };
+
+            window.switchBoard = (id) => { activeId = id; renderStudio(boards); };
+            window.renameBoard = (id, val) => { const b = boards.find(x => x.id === id); if(b) b.name = val; sync(); };
+            window.deleteBoard = (id, e) => { e.stopPropagation(); boards = boards.filter(x => x.id !== id); sync(); };
+            window.spawn = (type) => {
+                if(!activeId) return;
+                drawItem(document.getElementById(activeId), { type, content: type==='note'?'Type...':'', x:'50px', y:'50px', w:'200px', h:'150px', r:0, fs:'8px' });
+                sync();
+            };
+            window.handleFile = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const compressed = await compressImageFile(file);
+                    drawItem(document.getElementById(activeId), { type:'img', content: compressed, x:'100px', y:'100px', w:'300px', h:'200px', r:0 });
+                    await sync();
+                } catch (err) {
+                    console.error('Image upload failed:', err);
+                    alert("Couldn't add this image, please try another photo.");
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            window.selectNote = (el) => { activeElement = el.parentElement; document.getElementById('textBar').style.display = 'flex'; };
+            window.applyStyle = () => {
+                if(!activeElement) return;
+                const t = activeElement.querySelector('.txt-content');
+                t.style.fontFamily = "'Press Start 2P', cursive";
+                t.style.fontSize = document.getElementById('tsize').value + 'px';
+                t.style.color = document.getElementById('tcolor').value;
+                activeElement.style.backgroundColor = document.getElementById('bcolor').value;
+                sync();
+            };
+            window.applyAlign = (dir) => { if(activeElement) activeElement.querySelector('.txt-content').style.textAlign = dir; sync(); };
+            window.updateZoom = (v) => { document.getElementById('zoomWrapper').style.transform = `scale(${v})`; document.getElementById('zoomVal').innerText = Math.round(v*100)+'%'; };
+            window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('hidden');
+            window.sync = sync;
+
+            document.addEventListener('mousedown', (e) => {
+                if(!e.target.closest('#textBar') && !e.target.closest('.note-item')) document.getElementById('textBar').style.display = 'none';
+            });
+
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.add('hidden');
+                document.getElementById('zoomRange').value = 0.4;
+                window.updateZoom(0.4);
+            } else {
+                window.updateZoom(1);
+            }
+        }
+    </script>
+</body>
+</html>

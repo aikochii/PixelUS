@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelUs | Home</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            display: flex; flex-direction: column; align-items: center;
+            background: #ffffff; font-family: 'Press Start 2P', cursive;
+            overflow-x: hidden; visibility: hidden;
+        }
+
+        .navbar {
+            width: 100%; height: 120px; background: #FFF9FA;
+            display: flex; justify-content: center; align-items: center;
+            position: fixed; top: 0; z-index: 1000;
+            box-shadow: 0 2px 10px rgba(255, 182, 193, 0.1);
+            padding: 0 30px;
+        }
+        .navbar .icons { display: flex; gap: 40px; }
+
+        .icon-wrapper { transition: 0.3s; cursor: pointer; }
+        .icon-wrapper:hover { transform: translateY(-10px); }
+        .icon-wrapper:hover .icon-container { box-shadow: 0 8px 20px #ffb7c5; border: 2px solid #ffb7c5; }
+
+        .icon-container {
+            width: 65px; height: 65px; background: white; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 12px rgba(255, 192, 203, 0.4);
+            transition: 0.3s; border: 2px solid transparent;
+        }
+        .icon-container img { width: 42px; height: 42px; border-radius: 50%; }
+        .icon-label { font-size: 6px; color: #ffb7c5; margin-top: 10px; text-align: center; }
+
+        .logout-corner-btn {
+            position: absolute; right: 25px; background: none; border: none; padding: 0; cursor: pointer; transition: transform 0.2s; display: flex; align-items: center; justify-content: center;
+        }
+        .logout-corner-btn img { width: 45px; height: 45px; object-fit: contain; }
+        .logout-corner-btn:hover img { transform: scale(1.1); }
+
+        .gif-banner { width: 100%; margin-top: 120px; display: block; }
+
+        .countdown-container {
+            width: 90%; min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: linear-gradient(rgba(255,255,255,0.4), rgba(255,255,255,0.4)), url('img/happytimer.gif') no-repeat center/cover;
+            position: relative; border-radius: 30px; margin-top: 25px; padding: 20px; border: 2px solid #ffe4e8;
+        }
+        .timer-title { color: #ff9a9e; font-size: 9px; margin-bottom: 30px; text-align: center; line-height: 1.8; }
+        .countdown-box { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+        .flip-unit { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .card { position: relative; width: 75px; height: 100px; font-size: 24px; color: white; perspective: 1000px; }
+        .top, .bottom, .flip-sheet { position: absolute; width: 100%; height: 49%; background: #ffadb1; text-align: center; border-radius: 8px; overflow: hidden; }
+        .top { top: 0; line-height: 100px; z-index: 1; }
+        .bottom { bottom: 0; line-height: 0; z-index: 0; background: #ff9a9e; }
+        .flip-sheet { top: 0; transform-origin: bottom; transition: 0.4s; z-index: 2; backface-visibility: hidden; line-height: 100px; background: #ffadb1; }
+        .flip-sheet.animate { transform: rotateX(-180deg); }
+        .unit-label { font-size: 7px; color: #ff9a9e; font-weight: bold; margin-top: 5px; }
+
+        .timer-love-ticker {
+            margin-top: 25px;
+            font-size: 8px;
+            color: #ff748c;
+            text-align: center;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 1;
+            text-shadow: 0 1px 2px rgba(255, 182, 193, 0.3);
+        }
+
+        .jar-section {
+            width: 90%; background: #fffafb; border: 4px dashed #ffe4e8; border-radius: 30px; margin: 40px 0; padding: 40px 20px; text-align: center;
+        }
+        .jar-container { cursor: pointer; transition: 0.3s; position: relative; display: inline-block; margin-bottom: 20px; }
+        .jar-img { width: 180px; filter: drop-shadow(0 0 15px #ffe4e8); transition: 0.3s; }
+        .jar-container:hover .jar-img { transform: scale(1.1) rotate(5deg); }
+        .jar-alarm-active { animation: alarmGlow 0.5s ease-in-out infinite alternate; }
+        @keyframes alarmGlow { from { filter: drop-shadow(0 0 10px #ff9a9e); } to { filter: drop-shadow(0 0 30px #ffb7b7); } }
+
+        .flying-note {
+            position: absolute; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 8px 20px rgba(255, 182, 193, 0.4); font-size: 10px; color: #ff748c; width: 250px; left: 50%; transform: translateX(-50%); top: -120px; z-index: 100; animation: popUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 2px solid #ffe4e8; line-height: 1.5; word-wrap: break-word;
+        }
+        @keyframes popUp { from { transform: translateX(-50%) scale(0); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+        .jar-candy {
+            position: absolute; left: 50%; top: 50%; font-size: 15px;
+            transform: translate(-50%, -50%);
+            animation: jarCandyFly 1.3s ease-out forwards;
+            filter: drop-shadow(0 2px 4px rgba(255, 154, 158, 0.4));
+        }
+        @keyframes jarCandyFly {
+            0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 0; }
+            15% { opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1) rotate(var(--rot)); opacity: 0; }
+        }
+
+        .refill-area { margin-top: 30px; border-top: 2px dashed #ffe4e8; padding-top: 25px; }
+        #jarInput {
+            width: 100%; height: 90px; border: 2px solid #ffe4e8; border-radius: 15px; padding: 15px; font-family: 'Press Start 2P'; font-size: 8px; outline: none; margin-top: 10px; color: #ff748c; background: #fff;
+        }
+        #jarInput::placeholder { color: #ffd1d9; font-size: 7px; }
+
+        .btn-jar {
+            background: #ffadb1; color: white; border: none; padding: 15px; border-radius: 15px; cursor: pointer; font-family: 'Press Start 2P'; font-size: 8px; margin-top: 15px; width: 100%; box-shadow: 0 4px 0 #ff8a90; transition: 0.2s;
+        }
+        .btn-jar:active { transform: translateY(3px); box-shadow: 0 1px 0 #ff8a90; }
+
+        .heart-cursor { position: fixed; pointer-events: none; color: #ffb7c5; font-size: 20px; z-index: 9999; animation: fall 1s forwards; }
+        @keyframes fall { to { transform: translateY(40px) scale(0); opacity: 0; } }
+
+        .my-code-btn {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px;
+            background: linear-gradient(135deg, #a2d2ff, #ffb7c5);
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; z-index: 5000; font-size: 24px; border: 3px solid white;
+            box-shadow: 0 4px 15px rgba(162, 210, 255, 0.4);
+            transition: 0.3s;
+        }
+        .my-code-btn.highlight-key {
+            animation: keyGlow 0.8s infinite alternate;
+            transform: scale(1.15);
+        }
+        @keyframes keyGlow {
+            from { box-shadow: 0 0 10px #ffb7c5, 0 0 20px #a2d2ff; border-color: #ffb7c5; }
+            to { box-shadow: 0 0 25px #ffadb1, 0 0 45px #a2d2ff; border-color: #fff; }
+        }
+
+        .code-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 6000; justify-content: center; align-items: center;
+        }
+        .code-box {
+            background: white; padding: 25px 20px; border-radius: 20px; text-align: center; border: 3px dashed #ffb7c5; width: 310px; font-family: 'Press Start 2P';
+            box-shadow: 0 10px 30px rgba(255, 183, 197, 0.2);
+        }
+        .partner-input {
+            width: 100%; padding: 10px; font-family: 'Press Start 2P'; font-size: 8px; border: 2px dashed #a2d2ff; border-radius: 8px; text-align: center; outline: none; margin-bottom: 10px; color: #ff748c; text-transform: uppercase; background: #fff5f7;
+        }
+
+        .guide-overlay-container {
+            position: fixed; bottom: 25px; right: 20px; z-index: 4000;
+            display: flex; align-items: flex-end; flex-direction: row-reverse; pointer-events: none;
+            animation: fadeInGuide 0.5s ease-out;
+        }
+        @keyframes fadeInGuide { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .guide-bubble {
+            background: transparent; border: none; border-radius: 0;
+            padding: 30px 35px; width: 480px; height: 200px; box-shadow: none;
+            font-family: 'Press Start 2P', cursive; font-size: 8.5px;
+            color: #4a5568;
+            line-height: 1.9; position: relative; pointer-events: auto;
+            background-image: url('img/bub.png'); background-size: 100% 100%; background-repeat: no-repeat;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+        }
+        .guide-bubble-text {
+            width: 100%; word-break: break-word; z-index: 2; padding: 10px;
+            white-space: pre-line;
+        }
+        .bouncing-pet {
+            width: 95px; height: 95px; object-fit: contain;
+            animation: bouncePet 0.8s infinite alternate ease-in-out;
+            pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+            margin-left: -38px; margin-bottom: 18px; z-index: 10;
+        }
+        @keyframes bouncePet {
+            from { transform: translateY(0) rotate(-5deg); }
+            to { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        @media (max-width: 600px) {
+            .guide-overlay-container { right: 10px; bottom: 15px; max-width: 96vw; }
+            .guide-bubble { width: 78vw; height: auto; min-height: 150px; padding: 20px 18px; font-size: 7px; }
+            .bouncing-pet { width: 65px; height: 65px; margin-left: -25px; margin-bottom: 10px; }
+            .code-box { width: 88vw; max-width: 310px; padding: 20px 16px; }
+            .navbar .icons { gap: 16px; }
+            .icon-container { width: 52px; height: 52px; }
+            .icon-container img { width: 34px; height: 34px; }
+            .icon-label { font-size: 5px; }
+            .logout-corner-btn { right: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <img src="img/umum.gif" class="gif-banner">
+
+    <div class="navbar">
+        <div class="icons">
+            <div class="icon-wrapper" onclick="location.href='profile.html'">
+                <div class="icon-container"><img src="img/clothes.jpg"></div>
+                <div class="icon-label">Profile</div>
+            </div>
+            <div class="icon-wrapper" onclick="location.href='board.html'">
+                <div class="icon-container"><img src="img/healing.jpg"></div>
+                <div class="icon-label">Board</div>
+            </div>
+            <div class="icon-wrapper" onclick="location.href='chat.html'">
+                <div class="icon-container"><img src="img/text.jpg"></div>
+                <div class="icon-label">Chat</div>
+            </div>
+            <div class="icon-wrapper" onclick="location.href='memory.html'">
+                <div class="icon-container"><img src="img/meemory.jpg"></div>
+                <div class="icon-label">Memory</div>
+            </div>
+            <div class="icon-wrapper" onclick="location.href='happyart.html'">
+                <div class="icon-container"><img src="img/us art.jpg"></div>
+                <div class="icon-label">Art</div>
+            </div>
+        </div>
+
+        <button class="logout-corner-btn" id="logoutBtn">
+            <img src="img/exitt.png" alt="Logout">
+        </button>
+    </div>
+
+    <div class="my-code-btn" id="openModal">🔑</div>
+
+    <div class="code-modal" id="codeModal">
+        <div class="code-box">
+            <p style="font-size: 6.5px; color: #ff9a9e; margin-bottom: 5px;">YOUR CODE (SHARE THIS):</p>
+            <div style="display:flex; align-items:center; gap:6px; margin-bottom: 15px;">
+                <div id="displayMyCode" style="flex:1; font-size: 10px; color: #3a86ff; background: #f0f8ff; padding: 6px; border-radius: 5px; font-weight: bold; border: 1.5px dashed #a2d2ff;">Loading...</div>
+                <button id="copyMyCodeBtn" class="btn-jar" style="width:auto; margin-top:0; padding:8px 10px; box-shadow: 0 3px 0 #70a9ff; background: linear-gradient(135deg, #a2d2ff, #ffadb1);">📋</button>
+            </div>
+
+            <p style="font-size: 6.5px; color: #a2d2ff; margin-bottom: 5px;">PARTNER STATUS / ID:</p>
+            <div id="displayPartnerCode" style="font-size: 8px; color: #ff748c; margin-bottom: 20px; background: #fff5f7; padding: 6px; border-radius: 5px; border: 1.5px dashed #ffb7c5;">Checking...</div>
+
+            <div id="linkFormArea">
+                <p style="font-size: 6.5px; color: #ff9a9e; margin-bottom: 5px;">ENTER PARTNER CODE:</p>
+                <input type="text" id="partnerCodeInput" class="partner-input" placeholder="PASTE HERE">
+                <button class="btn-jar" id="linkPartnerBtn" style="margin-top: 0; background: linear-gradient(135deg, #a2d2ff, #ffadb1); box-shadow: 0 4px 0 #70a9ff;">LINK PARTNER 🔗</button>
+            </div>
+
+            <button class="btn-jar" onclick="document.getElementById('codeModal').style.display='none'" style="background: #e2e8f0; color: #4a5568; box-shadow: 0 4px 0 #cbd5e1; margin-top: 15px;">CLOSE</button>
+        </div>
+    </div>
+
+    <div class="code-modal" id="jarModal">
+        <div class="code-box" id="jarBox" style="max-width: 320px; position: relative; overflow: hidden;">
+            <div id="jarCandyLayer" style="position:absolute; inset:0; pointer-events:none; z-index:1;"></div>
+
+            <p style="font-size: 8px; color: #ff9a9e; margin-bottom: 15px; position:relative; z-index:2;">✧ YOUR LOVE ALARM JAR ✧</p>
+
+            <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom: 10px; position:relative; z-index:2;">
+                <button id="jarPrevBtn" class="btn-jar" style="width:auto; padding:10px 13px; margin-top:0; box-shadow: 0 3px 0 #70a9ff; background: linear-gradient(135deg, #a2d2ff, #ffadb1); flex-shrink:0;">◀</button>
+
+                <div id="jarNoteDisplay" style="flex:1; min-height: 120px; background: white; border: 2px solid #ffe4e8; border-radius: 14px; padding: 16px; font-size: 9px; color: #ff748c; line-height: 1.7; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; word-wrap:break-word;">
+                    <div id="jarNoteText"></div>
+                    <div id="jarNoteDate" style="font-size: 6px; color: #ffb7c5; margin-top: 10px;"></div>
+                </div>
+
+                <button id="jarNextBtn" class="btn-jar" style="width:auto; padding:10px 13px; margin-top:0; box-shadow: 0 3px 0 #70a9ff; background: linear-gradient(135deg, #a2d2ff, #ffadb1); flex-shrink:0;">▶</button>
+            </div>
+
+            <div id="jarCounter" style="font-size: 6.5px; color: #ffb7c5; margin-bottom: 15px; position:relative; z-index:2;"></div>
+
+            <button class="btn-jar" onclick="document.getElementById('jarModal').style.display='none'" style="background: #e2e8f0; color: #4a5568; box-shadow: 0 4px 0 #cbd5e1; margin-top: 0; position:relative; z-index:2;">CLOSE</button>
+        </div>
+    </div>
+
+    <div class="countdown-container">
+        <h2 class="timer-title">✧ OUR BLESSED FRIENDSHIP ✧<br><span id="sinceYear">SINCE ...</span></h2>
+        <div class="countdown-box">
+            <div class="flip-unit" id="yrs-unit"><div class="card"><div class="top">00</div><div class="flip-sheet">00</div><div class="bottom">00</div></div><div class="unit-label">YRS</div></div>
+            <div class="flip-unit" id="mon-unit"><div class="card"><div class="top">00</div><div class="flip-sheet">00</div><div class="bottom">00</div></div><div class="unit-label">MON</div></div>
+            <div class="flip-unit" id="day-unit"><div class="card"><div class="top">00</div><div class="flip-sheet">00</div><div class="bottom">00</div></div><div class="unit-label">DAYS</div></div>
+            <div class="flip-unit" id="hr-unit"><div class="card"><div class="top">00</div><div class="flip-sheet">00</div><div class="bottom">00</div></div><div class="unit-label">HR</div></div>
+            <div class="flip-unit" id="min-unit"><div class="card"><div class="top">00</div><div class="flip-sheet">00</div><div class="bottom">00</div></div><div class="unit-label">MIN</div></div>
+            <div class="flip-unit" id="sec-unit"><div class="card"><div class="top">00</div><div class="flip-sheet">00</div><div class="bottom">00</div></div><div class="unit-label">SEC</div></div>
+        </div>
+        <div class="timer-love-ticker" id="timerLoveTicker">Every second with you is a blessing.. ✨</div>
+    </div>
+
+    <div class="jar-section">
+        <h3 style="font-size: 10px; color: #ff9a9e; margin-bottom: 25px;">✧ LOVE ALARM JAR ✧</h3>
+        <div class="jar-container" id="fireflyJar">
+            <img src="img/jar.png" class="jar-img">
+            <div id="noteOutput"></div>
+        </div>
+        <p style="font-size: 7px; color: #ffb7c5; margin-top: 15px;">Tap to see your Love Alarm.. ✨</p>
+
+        <div class="refill-area">
+            <textarea id="jarInput" placeholder="Write a secret love alarm to your love.."></textarea><br>
+            <button class="btn-jar" id="sendJarBtn">SEND TO JAR </button>
+        </div>
+    </div>
+
+    <div id="newFeatureGuideContainer"></div>
+
+    <script type="module">
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { collection, addDoc, query, orderBy, limit, getDocs, where, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { auth, db, startDate } from "./js/pixelus-config.js";
+
+        let myPartnerID = null;
+        let myCurrentUID = null;
+
+        function generateRandomCode(length = 6) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < length; i++) { result += chars.charAt(Math.floor(Math.random() * chars.length)); }
+            return result;
+        }
+
+        const loveTickerMessages = [
+            "Every second with you is a pure blessing.. ",
+            "Another minute closer to holding you tight.. ",
+            "Every hour loving you makes life more magical.. ",
+            "Days turn into sweet memories since I met you.. ",
+            "Months fly by, but my love for you only grows.. ",
+            "Years by your side are my greatest treasure.. ",
+            "Time stops whenever I think of your smile.. "
+        ];
+        let tickerIndex = 0;
+        function updateTimerTicker() {
+            const tickerEl = document.getElementById('timerLoveTicker');
+            if (!tickerEl) return;
+            tickerEl.style.opacity = 0;
+            setTimeout(() => {
+                tickerIndex = (tickerIndex + 1) % loveTickerMessages.length;
+                tickerEl.innerText = loveTickerMessages[tickerIndex];
+                tickerEl.style.opacity = 1;
+            }, 500);
+        }
+        setInterval(updateTimerTicker, 5000);
+
+        function playTypingSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300 + Math.random() * 200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function typeWriterEffect(elementId, text, speed = 50) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerHTML = "";
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    playTypingSound();
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function showNewUserGuide() {
+            const container = document.getElementById('newFeatureGuideContainer');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="guide-overlay-container">
+                    <img src="img/warn.png" class="bouncing-pet" title="Click me!">
+                    <div class="guide-bubble">
+                        <div class="guide-bubble-text" id="guideTypingText"></div>
+                    </div>
+                </div>
+            `;
+
+            const welcomeMsg = "\nHello! Welcome to PixelUs.\nPlease click the key icon (🔑) below\nto link with your partner and unlock features!";
+
+            setTimeout(() => {
+                typeWriterEffect('guideTypingText', welcomeMsg, 40);
+            }, 300);
+
+            const keyBtn = document.getElementById('openModal');
+            if(keyBtn) {
+                keyBtn.classList.add('highlight-key');
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+            } else {
+                document.body.style.visibility = "visible";
+                myCurrentUID = user.uid;
+                try {
+                    const userRef = doc(db, "users", user.uid);
+                    let userSnap = await getDoc(userRef);
+
+                    if(!userSnap.exists()) {
+                        const newGeneratedCode = generateRandomCode();
+                        await setDoc(userRef, { email: user.email, linkCode: newGeneratedCode, partnerID: "" });
+                        userSnap = await getDoc(userRef);
+                    }
+
+                    const userData = userSnap.data();
+                    myPartnerID = userData.partnerID || null;
+
+                    document.getElementById('displayMyCode').innerText = userData.linkCode || "No Code Gen Yet";
+
+                    if(myPartnerID && myPartnerID.trim() !== "") {
+                        document.getElementById('displayPartnerCode').innerText = "Linked Successfully! 💕";
+                        document.getElementById('linkFormArea').style.display = 'none';
+                    } else {
+                        document.getElementById('displayPartnerCode').innerText = "Not Linked Yet ☁️";
+                        document.getElementById('linkFormArea').style.display = 'block';
+
+                        showNewUserGuide();
+                    }
+
+                } catch (error) {
+                    console.error("Error fetching user data:", error);
+                    document.getElementById('displayMyCode').innerText = "Error Loading";
+                    document.getElementById('displayPartnerCode').innerText = "Error Loading";
+                }
+            }
+        });
+
+        document.getElementById('copyMyCodeBtn').onclick = async () => {
+            const myCode = document.getElementById('displayMyCode').innerText;
+            if(!myCode || myCode === "Loading..." || myCode === "Error Loading") return;
+            try {
+                await navigator.clipboard.writeText(myCode);
+                const btn = document.getElementById('copyMyCodeBtn');
+                const original = btn.innerText;
+                btn.innerText = "✅";
+                setTimeout(() => { btn.innerText = original; }, 1200);
+            } catch (e) {
+                alert("Couldn't copy automatically, please select and copy the code manually.");
+            }
+        };
+
+        document.getElementById('linkPartnerBtn').onclick = async () => {
+
+            const typedCode = document.getElementById('partnerCodeInput').value.replace(/\s+/g, '').toUpperCase();
+            if(!typedCode) { alert("Please type your partner code first! "); return; }
+
+            try {
+                const usersRef = collection(db, "users");
+                const q = query(usersRef, where("linkCode", "==", typedCode));
+                const querySnapshot = await getDocs(q);
+
+                if(querySnapshot.empty) {
+                    alert("Wrong Code! Please verify the code with your partner. ❌☁️");
+                    return;
+                }
+
+                let partnerUID = null;
+                querySnapshot.forEach((docSnap) => {
+                    partnerUID = docSnap.id;
+                });
+
+                if(partnerUID === myCurrentUID) {
+                    alert("You can't link with your own code XD");
+                    return;
+                }
+
+                await updateDoc(doc(db, "users", myCurrentUID), { partnerID: partnerUID });
+                await updateDoc(doc(db, "users", partnerUID), { partnerID: myCurrentUID });
+
+                alert("Linked Successfully with your love! ");
+                location.reload();
+
+            } catch (e) {
+                console.error("Error linking:", e);
+                if (e.code === 'permission-denied') {
+                    alert("Linking failed: the database rules are blocking this action (permission-denied). This needs a Firestore Security Rules update — see the note from your developer.");
+                } else {
+                    alert("Something went wrong, please try again!");
+                }
+            }
+        };
+
+        document.getElementById('openModal').onclick = () => {
+            document.getElementById('codeModal').style.display = 'flex';
+            const keyBtn = document.getElementById('openModal');
+            if(keyBtn) keyBtn.classList.remove('highlight-key');
+            const guideContainer = document.getElementById('newFeatureGuideContainer');
+            if(guideContainer) guideContainer.style.display = 'none';
+        };
+
+        document.getElementById('logoutBtn').onclick = async () => {
+            if (confirm("Are you sure you want to logout? 🥺")) {
+                try { await signOut(auth); window.location.href = "login.html"; } catch (e) { console.error(e); }
+            }
+        };
+
+        function shootFireworks() {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#ffadb1', '#ff9a9e', '#ffffff', '#a2d2ff'] });
+        }
+
+        function flip(unitId, newValue) {
+            const unit = document.getElementById(unitId);
+            if (!unit) return;
+            const top = unit.querySelector('.top');
+            const bottom = unit.querySelector('.bottom');
+            const sheet = unit.querySelector('.flip-sheet');
+            if (top.innerText === newValue) return;
+
+            if(unitId === 'sec-unit' && newValue === '00') shootFireworks();
+
+            sheet.innerText = top.innerText;
+            top.innerText = newValue;
+            sheet.classList.remove('animate');
+            void sheet.offsetWidth;
+            sheet.classList.add('animate');
+            setTimeout(() => {
+                bottom.innerText = newValue;
+                sheet.innerText = newValue;
+                sheet.classList.remove('animate');
+            }, 350);
+        }
+
+        const startDateStr = startDate || new Date().toISOString().slice(0, 10);
+        const sinceYearEl = document.getElementById('sinceYear');
+        if (sinceYearEl) sinceYearEl.innerText = 'SINCE ' + new Date(startDateStr + 'T00:00:00').getFullYear();
+
+        function updateAll() {
+            const start = new Date(startDateStr + 'T00:00:00');
+            const now = new Date();
+            let yrs = now.getFullYear() - start.getFullYear();
+            let mons = now.getMonth() - start.getMonth();
+            let days = now.getDate() - start.getDate();
+            if (days < 0) { mons--; const prev = new Date(now.getFullYear(), now.getMonth(), 0); days += prev.getDate(); }
+            if (mons < 0) { yrs--; mons += 12; }
+            flip('yrs-unit', String(yrs).padStart(2, '0'));
+            flip('mon-unit', String(mons).padStart(2, '0'));
+            flip('day-unit', String(days).padStart(2, '0'));
+            flip('hr-unit', String(now.getHours()).padStart(2, '0'));
+            flip('min-unit', String(now.getMinutes()).padStart(2, '0'));
+            flip('sec-unit', String(now.getSeconds()).padStart(2, '0'));
+        }
+        setInterval(updateAll, 1000);
+        updateAll();
+
+        document.getElementById('sendJarBtn').onclick = async () => {
+            const msg = document.getElementById('jarInput').value;
+            if(!msg) return;
+            if(!myPartnerID) { alert("You need to link with your partner first to send alarms! "); return; }
+
+            try {
+                await addDoc(collection(db, "jar_notes"), { text: msg, senderId: auth.currentUser.uid, receiverId: myPartnerID, date: new Date() });
+                alert("Sent to your partner's jar! ");
+                document.getElementById('jarInput').value = "";
+            } catch (e) { alert("Error sending note. Try again!"); }
+        };
+
+        let jarNotes = [];
+        let jarIndex = 0;
+
+        function renderJarNote() {
+            const textEl = document.getElementById('jarNoteText');
+            const dateEl = document.getElementById('jarNoteDate');
+            const counterEl = document.getElementById('jarCounter');
+            const prevBtn = document.getElementById('jarPrevBtn');
+            const nextBtn = document.getElementById('jarNextBtn');
+
+            if (jarNotes.length === 0) {
+                textEl.innerText = "No notes from your partner yet.. ✨";
+                dateEl.innerText = '';
+                counterEl.innerText = '';
+                prevBtn.style.visibility = 'hidden';
+                nextBtn.style.visibility = 'hidden';
+                return;
+            }
+
+            prevBtn.style.visibility = 'visible';
+            nextBtn.style.visibility = 'visible';
+            const n = jarNotes[jarIndex];
+            textEl.innerText = n.text;
+            dateEl.innerText = (n.date && n.date.toDate) ? n.date.toDate().toLocaleString() : '';
+            counterEl.innerText = (jarIndex + 1) + ' / ' + jarNotes.length;
+            prevBtn.style.opacity = jarIndex === 0 ? '0.35' : '1';
+            nextBtn.style.opacity = jarIndex === jarNotes.length - 1 ? '0.35' : '1';
+        }
+
+        function spawnJarCandies() {
+            const layer = document.getElementById('jarCandyLayer');
+            if (!layer) return;
+            layer.innerHTML = '';
+            const shapes = ['💗', '✨', '🩵', '🌸', '💫', '🍬'];
+            const count = 12;
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'jar-candy';
+                el.innerText = shapes[Math.floor(Math.random() * shapes.length)];
+                const angle = (Math.PI * 2 * i / count) + (Math.random() * 0.6 - 0.3);
+                const dist = 90 + Math.random() * 90;
+                el.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+                el.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+                el.style.setProperty('--rot', (Math.random() * 300 - 150) + 'deg');
+                el.style.animationDelay = (Math.random() * 0.15) + 's';
+                layer.appendChild(el);
+                setTimeout(() => el.remove(), 1600);
+            }
+        }
+
+        document.getElementById('jarPrevBtn').onclick = () => {
+            if (jarIndex > 0) { jarIndex--; renderJarNote(); spawnJarCandies(); }
+        };
+        document.getElementById('jarNextBtn').onclick = () => {
+            if (jarIndex < jarNotes.length - 1) { jarIndex++; renderJarNote(); spawnJarCandies(); }
+        };
+
+        document.getElementById('fireflyJar').onclick = async () => {
+            const jarImg = document.querySelector('.jar-img');
+            jarImg.classList.add('jar-alarm-active');
+
+            try {
+                const q = query(collection(db, "jar_notes"), where("receiverId", "==", auth.currentUser.uid));
+                const querySnapshot = await getDocs(q);
+                jarNotes = [];
+                querySnapshot.forEach((doc) => { jarNotes.push(doc.data()); });
+
+                jarNotes.sort((a, b) => a.date.toMillis() - b.date.toMillis());
+                jarIndex = jarNotes.length - 1;
+
+                renderJarNote();
+                document.getElementById('jarModal').style.display = 'flex';
+                spawnJarCandies();
+
+                jarImg.classList.remove('jar-alarm-active');
+            } catch (e) { console.error(e); jarImg.classList.remove('jar-alarm-active'); }
+        };
+
+        document.addEventListener('mousemove', (e) => {
+            if (Math.random() > 0.9) {
+                const h = document.createElement('div');
+                h.innerHTML = '❤️'; h.className = 'heart-cursor';
+                h.style.left = e.pageX + 'px'; h.style.top = e.pageY + 'px';
+                document.body.appendChild(h);
+                setTimeout(() => h.remove(), 800);
+            }
+        });
+    </script>
+</body>
+</html>

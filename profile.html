@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelUs | Creator Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Dancing+Script:wght@600&family=Caveat:wght@700&family=Indie+Flower&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0; background: #f0f0f0; font-family: 'Quicksand', sans-serif;
+            transition: background 0.3s; overflow-x: hidden;
+        }
+
+        .top-bar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 2000;
+            display: flex; justify-content: center; align-items: center; gap: 10px;
+            background: rgba(255, 255, 255, 0.9); padding: 12px;
+            border-bottom: 1px solid #ddd; backdrop-filter: blur(10px);
+        }
+
+        .btn-tool {
+            border: 1px solid #ccc; padding: 8px 15px; border-radius: 8px;
+            cursor: pointer; background: white; font-size: 11px; font-weight: 700;
+            color: #555; transition: 0.2s;
+        }
+        .btn-tool:hover { background: #eee; transform: translateY(-2px); }
+
+        .text-editor-popup {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: white; padding: 15px; border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: none; gap: 10px; z-index: 3000;
+            align-items: center; border: 1px solid #ddd;
+        }
+
+        .profile-container {
+            width: 95%; max-width: 900px; margin: 100px auto 50px; background: white;
+            border-radius: 30px; position: relative; min-height: 1000px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); border: 4px solid transparent;
+        }
+
+        .header-bg { width: 100%; height: 300px; background: #ddd center/cover; border-radius: 26px 26px 0 0; cursor: pointer; }
+        .avatar-circle { width: 150px; height: 150px; border-radius: 50%; border: 5px solid white; margin: -75px auto 0; background: #ccc center/cover; position: relative; z-index: 100; cursor: pointer; }
+
+        .draggable { position: absolute; cursor: move; z-index: 60; transform-origin: center; touch-action: none; }
+        .box { background: #fff; border: 1px solid #eee; padding: 20px; border-radius: 20px; min-width: 220px; min-height: 60px; box-sizing: border-box; overflow: auto; }
+        .box h3 { margin: 0 0 10px; font-size: 1.1em; outline: none; }
+        .box p { outline: none; white-space: pre-line; }
+
+        .hover-tools {
+            position: absolute; top: -15px; right: -15px; display: none;
+            gap: 5px; z-index: 110; pointer-events: auto;
+        }
+        .draggable:hover .hover-tools, .draggable:active .hover-tools { display: flex; }
+
+        .tool-dot {
+            width: 30px; height: 30px; border-radius: 50%; background: white;
+            color: #333; border: 1px solid #ddd; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 14px;
+        }
+        .tool-dot:hover { background: #f8f8f8; }
+
+        .resizer {
+            position: absolute; bottom: -5px; right: -5px; width: 15px; height: 15px;
+            background: #555; cursor: nwse-resize; border-radius: 50%; display: none;
+        }
+        .draggable:hover .resizer, .draggable:active .resizer { display: block; }
+
+        #pName { outline: none; transition: 0.2s; padding: 5px 15px; margin: 0; border-radius: 10px; cursor: text; }
+        #pName:hover { background: rgba(0,0,0,0.03); }
+
+        @media (max-width: 600px) {
+            .top-bar { flex-wrap: wrap; gap: 6px; padding: 8px; }
+            .btn-tool { padding: 6px 10px; font-size: 9px; }
+            .header-bg { height: 180px; }
+            .avatar-circle { width: 110px; height: 110px; margin-top: -55px; }
+            .profile-container { margin-top: 90px; }
+            .text-editor-popup { width: 90vw; flex-wrap: wrap; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <input type="color" id="global-color-picker" style="visibility: hidden; position: absolute;">
+
+    <div class="top-bar" id="editor-bar">
+        <button class="btn-tool" onclick="addSuggestedBox()">+ BOX</button>
+        <button class="btn-tool" onclick="triggerImgChange('deco')">+ IMAGE</button>
+        <button class="btn-tool" onclick="openPageColor()">PAGE BG</button>
+        <button class="btn-tool" onclick="openContainerBorder()">BORDER COLOR</button>
+        <button class="btn-tool" onclick="window.location.href='setup.html'">⚙ CONNECTIONS</button>
+        <button class="btn-tool" onclick="window.location.href='home.html'">EXIT</button>
+        <span id="sync-status" style="font-size: 10px; color: #999; margin-left:10px;">● READY</span>
+    </div>
+
+    <div class="top-bar" id="viewer-bar" style="display:none;">
+        <button class="btn-tool" onclick="window.location.href='home.html'">← BACK</button>
+        <span id="viewer-label" style="font-size: 10px; color: #888; margin-left:10px;">Viewing profile...</span>
+    </div>
+
+    <div id="textEditor" class="text-editor-popup">
+        <select id="fontFamily" onchange="applyTextStyle()">
+            <option value="'Quicksand'">Standard</option>
+            <option value="'Dancing Script'">Cursive</option>
+            <option value="'Caveat'">Handwriting</option>
+            <option value="'Indie Flower'">Playful</option>
+        </select>
+        <input type="color" id="textColor" oninput="applyTextStyle()">
+        <span style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:11px; color:#888;">A</span>
+            <input type="range" id="fontSizeRange" min="10" max="60" value="16" oninput="applyTextStyle()" style="width:100px;">
+            <span style="font-size:16px; color:#888;">A</span>
+            <span id="fontSizeLabel" style="font-size:10px; color:#999; min-width:28px;">16px</span>
+        </span>
+        <button class="btn-tool" onclick="closeEditor()">OK</button>
+    </div>
+
+    <div class="profile-container" id="pContainer">
+        <div class="header-bg" id="header" onclick="triggerImgChange('header')"></div>
+        <div class="avatar-circle" id="avatar" onclick="triggerImgChange('avatar')"></div>
+        <div style="text-align: center; margin-top: 8px;">
+            <h1 id="pName" contenteditable="true" onclick="openTextEditor(this)" onblur="saveFullLayout()" style="display:inline-block;">Your Name</h1>
+        </div>
+    </div>
+
+    <script type="module">
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { doc, setDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { auth, db } from "./js/pixelus-config.js";
+        const colorPicker = document.getElementById('global-color-picker');
+        let currentEditingText = null;
+        let zCounter = 200;
+
+        function setStatus(text, color, revertMs = 2500) {
+            const status = document.getElementById('sync-status');
+            status.innerText = '● ' + text;
+            status.style.color = color;
+            if (revertMs) setTimeout(() => { status.innerText = '● READY'; status.style.color = '#999'; }, revertMs);
+        }
+
+        function compressImage(dataUrl, maxDim, quality = 0.75, mimeType = 'image/jpeg') {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (mimeType === 'image/jpeg') {
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                    }
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL(mimeType, mimeType === 'image/png' ? undefined : quality));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
+        function estimateBytes(value) {
+            const str = typeof value === 'string' ? value : JSON.stringify(value);
+            return new TextEncoder().encode(str).length;
+        }
+
+        function rgbToHex(rgb) {
+            if (!rgb) return null;
+            if (rgb.startsWith('#')) return rgb;
+            const m = rgb.match(/\d+/g);
+            if (!m) return null;
+            return '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('');
+        }
+
+        const suggestions = [
+            { title: " My Profile", desc: "Name: \nAge: \nHobby: \nStatus: " },
+            { title: " My Favorites", desc: "Color: Baby Pink \nFood: \nGame: \nSeason: " },
+            { title: " Loves & Hates", desc: "I Love: \n\nI Hate: " },
+            { title: " Gaming Life", desc: "Current Rank: \nFav Map: \nPlaying now: \nSetup vibe: " },
+            { title: " My Dreams", desc: "One day I want to... \nMy biggest goal: \nTravel to: " },
+            { title: " Comfort Zone", desc: "My happy place is... \nBest way to relax: \nFav Playlist: " }
+        ];
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const viewUID = urlParams.get('user');
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            const targetUID = viewUID || user.uid;
+            const isOwner = (targetUID === user.uid);
+
+            if (!isOwner) {
+                document.getElementById('editor-bar').style.display = 'none';
+                document.getElementById('viewer-bar').style.display = 'flex';
+                const nameEl = document.getElementById('pName');
+                nameEl.contentEditable = "false";
+                nameEl.style.cursor = "default";
+                document.getElementById('header').onclick = null;
+                document.getElementById('avatar').onclick = null;
+                document.getElementById('header').style.cursor = "default";
+                document.getElementById('avatar').style.cursor = "default";
+            }
+
+            const userDoc = await getDoc(doc(db, "users", targetUID));
+            if (userDoc.exists()) {
+                const data = userDoc.data();
+                if (!isOwner) {
+                    document.getElementById('viewer-label').innerText = "Viewing " + (data.username || data.pNameData?.text || "their") + "'s profile 💕";
+                }
+                if (data.pageBg) document.body.style.backgroundColor = data.pageBg;
+                if (data.containerBorder) document.getElementById('pContainer').style.borderColor = data.containerBorder;
+                if (data.avatar) document.getElementById('avatar').style.backgroundImage = `url(${data.avatar})`;
+                if (data.header) document.getElementById('header').style.backgroundImage = `url(${data.header})`;
+                if (data.pNameData) {
+                    const el = document.getElementById('pName');
+                    el.innerText = data.pNameData.text;
+                    el.style.color = data.pNameData.color;
+                    el.style.fontFamily = data.pNameData.font;
+                    if (data.pNameData.size) el.style.fontSize = data.pNameData.size;
+                } else if (!isOwner && data.username) {
+                    document.getElementById('pName').innerText = data.username;
+                }
+                if (data.layout) data.layout.forEach(item => {
+                    const zNum = parseInt(item.z) || 0;
+                    if (zNum >= zCounter) zCounter = zNum + 1;
+                    item.type === 'deco' ? createDeco(item.content, item.left, item.top, item.w, item.h, isOwner, item.r, item.z) : createBox(item, isOwner);
+                });
+            } else if (!isOwner) {
+                document.getElementById('viewer-label').innerText = "This person hasn't set up their profile yet 🌸";
+            }
+        });
+
+        window.createBox = function(data, isOwner) {
+            const box = document.createElement('div');
+            box.className = 'draggable box';
+            box.style.left = data.left || '100px';
+            box.style.top = data.top || '400px';
+            if (data.w) box.style.width = data.w;
+            if (data.h) box.style.height = data.h;
+            box.style.backgroundColor = data.bg || '#ffffff';
+            box.style.transform = `rotate(${data.r || 0}deg)`;
+            box.dataset.rot = data.r || 0;
+            const z = parseInt(data.z) || 60;
+            box.style.zIndex = z;
+            box.dataset.z = z;
+
+            box.innerHTML = `
+                ${isOwner ? `<div class="hover-tools">
+                    <div class="tool-dot rotate-btn">↻</div>
+                    <div class="tool-dot" onclick="duplicateBox(this.parentElement.parentElement)">⧉</div>
+                    <div class="tool-dot" onclick="openBoxColor(this.parentElement.parentElement)">🎨</div>
+                    <div class="tool-dot" onclick="this.parentElement.parentElement.remove(); saveFullLayout();">×</div>
+                </div>` : ''}
+                <h3 contenteditable="${isOwner}" onblur="saveFullLayout()" onclick="openTextEditor(this)" style="color:${data.title?.color || '#333'}; font-family:${data.title?.font || 'inherit'}; font-size:${data.title?.size || 'inherit'}">${data.title?.text || "New Idea"}</h3>
+                <p contenteditable="${isOwner}" onblur="saveFullLayout()" onclick="openTextEditor(this)" style="color:${data.content?.color || '#666'}; font-family:${data.content?.font || 'inherit'}; font-size:${data.content?.size || 'inherit'}">${data.content?.text || "Type something..."}</p>
+                ${isOwner ? `<div class="resizer"></div>` : ''}
+            `;
+
+            document.getElementById('pContainer').appendChild(box);
+            if (isOwner) { makeDraggable(box); makeRotatable(box); makeResizable(box); }
+        };
+
+        window.addSuggestedBox = () => {
+            const randomPick = suggestions[Math.floor(Math.random() * suggestions.length)];
+            const data = { title: { text: randomPick.title }, content: { text: randomPick.desc } };
+
+            const status = document.getElementById('sync-status');
+            status.innerText = "● TEMP TEMPLATE ADDED";
+            status.style.color = "#ff85a2";
+            setTimeout(() => { status.innerText = "● READY"; status.style.color = "#999"; }, 3000);
+
+            createBox(data, true);
+            saveFullLayout();
+        };
+
+        window.createDeco = function(src, x, y, w, h, isOwner, rot = 0, z) {
+            const div = document.createElement('div');
+            div.className = 'draggable deco-item';
+            div.style.left = x; div.style.top = y; div.style.width = w || '200px';
+            div.style.transform = `rotate(${rot}deg)`;
+            div.dataset.rot = rot;
+            const zNum = parseInt(z) || (++zCounter);
+            div.style.zIndex = zNum;
+            div.dataset.z = zNum;
+            div.innerHTML = `
+                ${isOwner ? `<div class="hover-tools"><div class="tool-dot rotate-btn">↻</div><div class="tool-dot" onclick="this.parentElement.parentElement.remove(); saveFullLayout();">×</div></div><div class="resizer"></div>` : ''}
+                <img src="${src}" style="pointer-events:none; width:100%;">
+            `;
+            document.getElementById('pContainer').appendChild(div);
+            if (isOwner) { makeDraggable(div); makeResizable(div); makeRotatable(div); }
+        };
+
+        window.duplicateBox = (el) => {
+            const data = {
+                left: (parseInt(el.style.left) + 20) + 'px', top: (parseInt(el.style.top) + 20) + 'px',
+                w: el.style.width, h: el.style.height,
+                bg: el.style.backgroundColor, r: el.dataset.rot, z: ++zCounter,
+                title: { text: el.querySelector('h3').innerText, color: el.querySelector('h3').style.color, font: el.querySelector('h3').style.fontFamily, size: el.querySelector('h3').style.fontSize },
+                content: { text: el.querySelector('p').innerText, color: el.querySelector('p').style.color, font: el.querySelector('p').style.fontFamily, size: el.querySelector('p').style.fontSize }
+            };
+            createBox(data, true);
+            saveFullLayout();
+        };
+
+        window.openTextEditor = (el) => {
+            currentEditingText = el;
+            document.getElementById('textEditor').style.display = 'flex';
+            const cs = getComputedStyle(el);
+            document.getElementById('fontFamily').value = el.style.fontFamily || "'Quicksand'";
+            document.getElementById('textColor').value = rgbToHex(el.style.color) || rgbToHex(cs.color) || '#333333';
+            const sizePx = parseInt(el.style.fontSize || cs.fontSize) || 16;
+            document.getElementById('fontSizeRange').value = sizePx;
+            document.getElementById('fontSizeLabel').innerText = sizePx + 'px';
+        };
+
+        window.applyTextStyle = () => {
+            if (!currentEditingText) return;
+            currentEditingText.style.fontFamily = document.getElementById('fontFamily').value;
+            currentEditingText.style.color = document.getElementById('textColor').value;
+            const size = document.getElementById('fontSizeRange').value;
+            currentEditingText.style.fontSize = size + 'px';
+            document.getElementById('fontSizeLabel').innerText = size + 'px';
+            saveFullLayout();
+        };
+
+        window.closeEditor = () => { document.getElementById('textEditor').style.display = 'none'; currentEditingText = null; };
+
+        window.saveFullLayout = async () => {
+            if (!auth.currentUser) return;
+            const layout = [];
+            const nameText = document.getElementById('pName').innerText;
+            document.querySelectorAll('.draggable').forEach(el => {
+                const z = el.style.zIndex || el.dataset.z || '';
+                if (el.classList.contains('box')) {
+                    const h3 = el.querySelector('h3'), p = el.querySelector('p');
+                    layout.push({
+                        type: 'box', left: el.style.left, top: el.style.top, w: el.style.width, h: el.style.height,
+                        bg: el.style.backgroundColor, r: el.dataset.rot, z,
+                        title: { text: h3.innerText, color: h3.style.color, font: h3.style.fontFamily, size: h3.style.fontSize },
+                        content: { text: p.innerText, color: p.style.color, font: p.style.fontFamily, size: p.style.fontSize }
+                    });
+                } else {
+                    layout.push({ type: 'deco', content: el.querySelector('img').src, left: el.style.left, top: el.style.top, w: el.style.width, r: el.dataset.rot, z });
+                }
+            });
+
+            const payload = {
+                layout,
+                username: nameText,
+                pageBg: document.body.style.backgroundColor,
+                containerBorder: document.getElementById('pContainer').style.borderColor,
+                pNameData: { text: nameText, color: document.getElementById('pName').style.color, font: document.getElementById('pName').style.fontFamily, size: document.getElementById('pName').style.fontSize }
+            };
+
+            const sizeKB = Math.round(estimateBytes(payload) / 1024);
+            if (sizeKB > 900) {
+                setStatus(`المساحة ممتلئة (${sizeKB}KB/900KB) — احذف صورة أو صغّرها`, '#e74c3c', 6000);
+                return;
+            }
+
+            setStatus('SAVING...', '#ff85a2', 0);
+            try {
+                await updateDoc(doc(db, "users", auth.currentUser.uid), payload);
+                setStatus('SAVED ✓', '#7ac37a');
+            } catch (err) {
+                console.error('Save failed:', err);
+                setStatus('SAVE FAILED — CHECK CONNECTION', '#e74c3c', 4000);
+            }
+        };
+
+        window.triggerImgChange = (type) => {
+            const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+            inp.onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const r = new FileReader();
+                r.onload = async () => {
+                    setStatus('PROCESSING IMAGE...', '#ff85a2', 0);
+                    try {
+
+                        const maxDim = type === 'header' ? 900 : (type === 'avatar' ? 400 : 500);
+
+                        const keepAlpha = file.type === 'image/png' || file.type === 'image/gif';
+                        const compressed = await compressImage(r.result, maxDim, 0.72, keepAlpha ? 'image/webp' : 'image/jpeg');
+
+                        if (type === 'deco') {
+                            createDeco(compressed, '100px', '100px', '200px', 'auto', true);
+                            await saveFullLayout();
+                        } else {
+                            const sizeKB = Math.round(estimateBytes(compressed) / 1024);
+                            if (sizeKB > 900) {
+                                setStatus(`الصورة كبيرة جدًا (${sizeKB}KB) — جرب صورة أصغر`, '#e74c3c', 5000);
+                                return;
+                            }
+                            document.getElementById(type).style.backgroundImage = `url(${compressed})`;
+                            setStatus('SAVING...', '#ff85a2', 0);
+                            await updateDoc(doc(db, "users", auth.currentUser.uid), { [type]: compressed });
+                            await saveFullLayout();
+                        }
+                    } catch (err) {
+                        console.error('Image save failed:', err);
+                        setStatus('SAVE FAILED — CHECK CONNECTION', '#e74c3c', 4000);
+                    }
+                };
+                r.readAsDataURL(file);
+            };
+            inp.click();
+        };
+
+        function makeDraggable(el) {
+            let p1=0, p2=0, p3=0, p4=0;
+            const dragStart = (e) => {
+                if(e.target.closest('.hover-tools') || e.target.classList.contains('resizer') || e.target.contentEditable === "true") return;
+                zCounter++;
+                el.style.zIndex = zCounter;
+                el.dataset.z = zCounter;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                p3 = clientX; p4 = clientY;
+                if (!e.touches) e.preventDefault();
+                document.addEventListener('mousemove', dragMove);
+                document.addEventListener('touchmove', dragMove, { passive: false });
+                document.addEventListener('mouseup', dragEnd);
+                document.addEventListener('touchend', dragEnd);
+            };
+            const dragMove = (e) => {
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                p1 = p3 - clientX; p2 = p4 - clientY; p3 = clientX; p4 = clientY;
+                el.style.top = (el.offsetTop - p2) + "px"; el.style.left = (el.offsetLeft - p1) + "px";
+                if (e.touches) e.preventDefault();
+            };
+            const dragEnd = () => {
+                document.removeEventListener('mousemove', dragMove);
+                document.removeEventListener('touchmove', dragMove);
+                document.removeEventListener('mouseup', dragEnd);
+                document.removeEventListener('touchend', dragEnd);
+                saveFullLayout();
+            };
+            el.addEventListener('mousedown', dragStart);
+            el.addEventListener('touchstart', dragStart, { passive: true });
+        }
+
+        function makeRotatable(el) {
+            const handle = el.querySelector('.rotate-btn');
+            const rotStart = (e) => {
+                e.stopPropagation(); e.preventDefault();
+                const rect = el.getBoundingClientRect();
+                const cX = rect.left + rect.width / 2, cY = rect.top + rect.height / 2;
+                const rotMove = (ev) => {
+                    const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                    const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                    const angle = Math.atan2(clientY - cY, clientX - cX) * (180 / Math.PI);
+                    el.style.transform = `rotate(${angle}deg)`; el.dataset.rot = angle;
+                    if (ev.touches) ev.preventDefault();
+                };
+                const rotEnd = () => {
+                    document.removeEventListener('mousemove', rotMove);
+                    document.removeEventListener('touchmove', rotMove);
+                    document.removeEventListener('mouseup', rotEnd);
+                    document.removeEventListener('touchend', rotEnd);
+                    saveFullLayout();
+                };
+                document.addEventListener('mousemove', rotMove);
+                document.addEventListener('touchmove', rotMove, { passive: false });
+                document.addEventListener('mouseup', rotEnd);
+                document.addEventListener('touchend', rotEnd);
+            };
+            handle.addEventListener('mousedown', rotStart);
+            handle.addEventListener('touchstart', rotStart, { passive: false });
+        }
+
+        function makeResizable(el) {
+            const resizer = el.querySelector('.resizer');
+            const isBox = el.classList.contains('box');
+            const resizeStart = (e) => {
+                e.stopPropagation();
+                let startW = el.offsetWidth;
+                let startH = el.offsetHeight;
+                let startX = e.touches ? e.touches[0].clientX : e.clientX;
+                let startY = e.touches ? e.touches[0].clientY : e.clientY;
+                const resizeMove = (ev) => {
+                    const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                    const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                    el.style.width = Math.max(80, startW + (clientX - startX)) + 'px';
+                    if (isBox) el.style.height = Math.max(50, startH + (clientY - startY)) + 'px';
+                    if (ev.touches) ev.preventDefault();
+                };
+                const resizeEnd = () => {
+                    document.removeEventListener('mousemove', resizeMove);
+                    document.removeEventListener('touchmove', resizeMove);
+                    document.removeEventListener('mouseup', resizeEnd);
+                    document.removeEventListener('touchend', resizeEnd);
+                    saveFullLayout();
+                };
+                document.addEventListener('mousemove', resizeMove);
+                document.addEventListener('touchmove', resizeMove, { passive: false });
+                document.addEventListener('mouseup', resizeEnd);
+                document.addEventListener('touchend', resizeEnd);
+            };
+            resizer.addEventListener('mousedown', resizeStart);
+            resizer.addEventListener('touchstart', resizeStart, { passive: false });
+        }
+
+        window.openBoxColor = (el) => { colorPicker.oninput = (e) => el.style.backgroundColor = e.target.value; colorPicker.onchange = () => saveFullLayout(); colorPicker.click(); };
+        window.openPageColor = () => { colorPicker.oninput = (e) => document.body.style.backgroundColor = e.target.value; colorPicker.onchange = () => saveFullLayout(); colorPicker.click(); };
+        window.openContainerBorder = () => { colorPicker.oninput = (e) => document.getElementById('pContainer').style.borderColor = e.target.value; colorPicker.onchange = () => saveFullLayout(); colorPicker.click(); };
+    </script>
+</body>
+</html>

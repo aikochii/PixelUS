@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelUs</title>
+<style>
+    body{
+        margin:0; height:100vh; display:flex; justify-content:center; align-items:center;
+        background:#fdfbfb; font-family:'Press Start 2P', cursive, sans-serif; color:#a2d2ff; font-size:12px;
+    }
+</style>
+</head>
+<body>
+    <div>✧ loading PixelUs... ✧</div>
+    <script>
+
+        const hasConfig = !!localStorage.getItem('pixelus_config');
+        window.location.replace(hasConfig ? 'login.html' : 'setup.html');
+    </script>
+</body>
+</html>

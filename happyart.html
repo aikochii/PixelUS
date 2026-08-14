@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelUs | Art</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background: #ffffff;
+            font-family: 'Press Start 2P', cursive;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            min-height: 100vh;
+            cursor: none;
+            background-image: radial-gradient(#ffdae0 0.5px, transparent 0.5px);
+            background-size: 20px 20px;
+        }
+
+        #magicWand {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+        .wand-icon {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="%23FFB6C1" d="M32 20s-2-8-8-8-10 6-10 10c0 8 18 18 18 18s18-10 18-18c0-4-4-10-10-10s-8 8-8 8z"/><path fill="white" d="M20 28c-5 0-12-2-12-8s7-6 10-2M44 28c5 0 12-2 12-8s-7-6-10-2"/><rect x="30" y="38" width="4" height="20" fill="%23FFB6C1" rx="2"/></svg>') no-repeat center;
+            background-size: contain;
+            filter: drop-shadow(0 0 5px rgba(255, 182, 193, 0.8));
+        }
+
+        .star {
+            position: absolute;
+            top: -10px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            animation: fall linear infinite;
+        }
+        @keyframes fall { to { transform: translateY(100vh) rotate(360deg); } }
+
+        .divider-container {
+            width: 100%; max-width: 900px;
+            margin: 40px auto -25px auto;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .divider-text {
+            font-size: 10px; color: #ffffff; background-color: #add8e6;
+            padding: 12px 25px; border-radius: 50px;
+            letter-spacing: 1px; text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(173, 216, 230, 0.4);
+            display: inline-block;
+        }
+        .full-width-sticker { width: 30%; height: auto; display: block; }
+
+        .drawing-section {
+            width: 100%; max-width: 900px;
+            background: #fff; border: 8px solid #ffdae0;
+            border-radius: 30px; padding: 25px;
+            box-shadow: 0 10px 25px rgba(173, 216, 230, 0.3);
+            text-align: center; position: relative; z-index: 10;
+            margin-bottom: 50px;
+        }
+        #canvas { background: #ffffff; border: 3px dashed #b0e0e6; cursor: none; width: 100%; height: 400px; border-radius: 15px; touch-action: none; }
+        .controls { margin-top: 25px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .art-input { padding: 12px; font-family: 'Press Start 2P', cursive; font-size: 8px; border: 2px solid #ffdae0; border-radius: 10px; width: 200px; outline: none; }
+        .btn { padding: 12px 20px; font-family: 'Press Start 2P', cursive; font-size: 8px; border: none; border-radius: 10px; cursor: none; transition: 0.3s; color: white; }
+        .btn-clear { background: #ffb6c1; }
+        .btn-upload { background: #add8e6; }
+        .btn-save { background: #b0e0e6; display: none; }
+        .btn-eraser { background: #cfcfcf; }
+        .btn-eraser.active { background: #ffdae0; box-shadow: 0 0 10px #ffdae0; }
+
+        .gallery-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 80px 20px; width: 90%; max-width: 1200px;
+            margin: 0 auto; position: relative; z-index: 2;
+        }
+        .art-frame {
+            background: #fff; padding: 10px 10px 30px 10px;
+            border: 1px solid #f0f0f0; position: relative;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.06);
+            transform: rotate(calc(-4deg + 8deg * var(--r, 0.5)));
+        }
+        .art-frame:hover { transform: rotate(0deg) scale(1.1); z-index: 100; }
+        .art-clip { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 55px; z-index: 5; pointer-events: none; }
+        .art-frame img.main-art { width: 100%; height: 180px; object-fit: cover; }
+        .art-info { margin-top: 15px; font-size: 6px; text-align: center; color: #ffb6c1; }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.9); display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            gap: 12px; opacity: 0; transition: 0.3s;
+        }
+        .art-frame:hover .overlay, .art-frame.active .overlay { opacity: 1; }
+
+        .overlay-btn {
+            background: #ffffff; border: 2px solid #add8e6; padding: 10px;
+            cursor: none; font-family: 'Press Start 2P', cursive; font-size: 7px;
+            color: #add8e6; width: 85%; border-radius: 8px; transition: all 0.2s ease;
+        }
+        .overlay-btn:hover { background: #add8e6; color: #ffffff; transform: scale(1.05); }
+
+        #zoomModal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.98); display: none; justify-content: center; align-items: center; z-index: 2000; }
+        #zoomModal img { max-width: 80%; max-height: 80%; border: 10px solid #fff; }
+
+        .guide-overlay-container {
+            position: fixed; bottom: 25px; right: 20px; z-index: 4000;
+            display: flex; align-items: flex-end; flex-direction: row-reverse; pointer-events: none;
+            animation: fadeInGuide 0.5s ease-out;
+        }
+        @keyframes fadeInGuide { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .guide-bubble {
+            background: transparent; border: none; border-radius: 0;
+            padding: 30px 35px; width: 480px; height: 200px; box-shadow: none;
+            font-family: 'Press Start 2P', cursive; font-size: 8.5px;
+            color: #4a5568; line-height: 1.9; position: relative; pointer-events: auto;
+            background-image: url('img/bub.png'); background-size: 100% 100%; background-repeat: no-repeat;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+        }
+        .guide-bubble-text {
+            width: 100%; word-break: break-word; z-index: 2; padding: 10px;
+            white-space: pre-line;
+        }
+        .bouncing-pet {
+            width: 95px; height: 95px; object-fit: contain;
+            animation: bouncePet 0.8s infinite alternate ease-in-out;
+            pointer-events: auto; cursor: pointer; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+            margin-left: -38px; margin-bottom: 18px; z-index: 10;
+        }
+        @keyframes bouncePet {
+            from { transform: translateY(0) rotate(-5deg); }
+            to { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        @media (max-width: 800px) {
+            .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+            body, #canvas, .btn, .art-input, .overlay-btn { cursor: default !important; }
+            #magicWand { display: none; }
+        }
+
+        @media (max-width: 600px) {
+            .guide-overlay-container { right: 10px; bottom: 15px; max-width: 96vw; }
+            .guide-bubble { width: 78vw; height: auto; min-height: 150px; padding: 20px 18px; font-size: 7px; }
+            .bouncing-pet { width: 65px; height: 65px; margin-left: -25px; margin-bottom: 10px; }
+            .gallery-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="magicWand"><div class="wand-icon"></div></div>
+
+    <div class="divider-container">
+        <h3 class="divider-text">✧ Lets color our own world ✧</h3>
+        <img src="img/ksks.gif" class="full-width-sticker" alt="Magic Sticker">
+    </div>
+
+    <div class="drawing-section" id="drawingSection">
+        <h2 id="canvasTitle" style="font-size: 10px; color: #add8e6; margin-bottom: 20px;">✧ OUR MAGICAL CANVAS ✧</h2>
+        <canvas id="canvas"></canvas>
+        <div class="controls">
+            <input type="color" id="colorPicker" value="#ffdae0">
+            <button class="btn btn-eraser" id="eraserBtn">Eraser</button>
+            <input type="text" id="artComment" class="art-input" placeholder="Cute note...">
+            <button class="btn btn-clear" id="clearBtn">Clear</button>
+            <button class="btn btn-upload" onclick="document.getElementById('fileInput').click()">Upload</button>
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+            <button class="btn btn-save" id="saveBtn">Publish</button>
+        </div>
+    </div>
+
+    <div class="gallery-grid" id="gallery"></div>
+
+    <div id="zoomModal" onclick="this.style.display='none'">
+        <img id="zoomedImg" src="">
+    </div>
+
+    <div id="newFeatureGuideContainer"></div>
+
+    <script type="module">
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { doc, setDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { auth, db } from "./js/pixelus-config.js";
+
+        let galleryData = [];
+        let editingFrameId = null;
+        let isEraser = false;
+        let hasDrawn = false;
+        let isDrawing = false;
+        let myPartnerID = "";
+
+        function playTypingSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300 + Math.random() * 200, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function typeWriterEffect(elementId, text, speed = 40) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.innerHTML = "";
+            let i = 0;
+            function type() {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    playTypingSound();
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function showRestrictionGuide() {
+            const container = document.getElementById('newFeatureGuideContainer');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="guide-overlay-container">
+                    <img src="img/warn.png" class="bouncing-pet" title="Click me!" onclick="location.href='home.html'">
+                    <div class="guide-bubble">
+                        <div class="guide-bubble-text" id="guideTypingText"></div>
+                    </div>
+                </div>
+            `;
+
+            const warningMsg = "\nOops!\nYou need to link with your \npartner first to unlock art studio!\nClick the key icon (🔑) on Home.";
+
+            setTimeout(() => {
+                typeWriterEffect('guideTypingText', warningMsg, 40);
+            }, 300);
+
+            const drawSection = document.getElementById('drawingSection');
+            const galleryEl = document.getElementById('gallery');
+            if (drawSection) { drawSection.style.opacity = "0.2"; drawSection.style.pointerEvents = "none"; }
+            if (galleryEl) { galleryEl.style.opacity = "0.2"; galleryEl.style.pointerEvents = "none"; }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (userSnap.exists() && userSnap.data().partnerID) {
+                    myPartnerID = userSnap.data().partnerID;
+                    initArtGallerySync(user.uid, myPartnerID);
+                } else {
+                    showRestrictionGuide();
+                }
+            } else {
+                window.location.href = "login.html";
+            }
+        });
+
+        let studioRef = null;
+        function initArtGallerySync(myUID, partnerUID) {
+            const pairMembers = [myUID, partnerUID].sort();
+            const studioId = pairMembers.join('_');
+            studioRef = doc(db, "art_studios", studioId);
+
+            onSnapshot(studioRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    galleryData = snapshot.data().items || [];
+                    renderGallery();
+                } else {
+                    setDoc(studioRef, { members: pairMembers, items: [] });
+                }
+            });
+        }
+
+        const wand = document.getElementById('magicWand');
+        document.addEventListener('mousemove', (e) => {
+            wand.style.left = e.clientX + 'px';
+            wand.style.top = e.clientY + 'px';
+        });
+
+        const colors = ['#ffdae0', '#add8e6', '#ffffff', '#ffd700'];
+        setInterval(() => {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = Math.random() * 4 + 2 + 'px';
+            star.style.width = size; star.style.height = size;
+            star.style.background = colors[Math.floor(Math.random() * colors.length)];
+            star.style.left = Math.random() * 100 + 'vw';
+            const duration = Math.random() * 3 + 2;
+            star.style.animationDuration = duration + 's';
+            document.body.appendChild(star);
+            setTimeout(() => star.remove(), duration * 1000);
+        }, 150);
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const saveBtn = document.getElementById('saveBtn');
+
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        function getCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            let clientX = e.clientX;
+            let clientY = e.clientY;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            }
+            return {
+                x: (clientX || 0) - rect.left,
+                y: (clientY || 0) - rect.top
+            };
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const pos = getCoords(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+            if(e.type === 'touchstart') e.preventDefault();
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const p = getCoords(e);
+            if(!hasDrawn) { hasDrawn = true; saveBtn.style.display = 'inline-block'; }
+            ctx.lineWidth = isEraser ? 30 : 5;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = isEraser ? "#ffffff" : document.getElementById('colorPicker').value;
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            if(e.type === 'touchmove') e.preventDefault();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        window.addEventListener('mouseup', stopDrawing);
+
+        canvas.addEventListener('touchstart', startDrawing, { passive: false });
+        canvas.addEventListener('touchmove', draw, { passive: false });
+        window.addEventListener('touchend', stopDrawing);
+
+        async function syncToCloud() {
+            if (!studioRef) return;
+            const pairMembers = studioRef.id.split('_');
+            await setDoc(studioRef, { members: pairMembers, items: galleryData });
+        }
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            gallery.innerHTML = '';
+            galleryData.forEach(item => {
+                const frame = document.createElement('div');
+                frame.className = 'art-frame';
+                frame.id = item.id;
+                frame.style.setProperty('--r', item.rotation || 0.5);
+                const clip = item.clip || "img/bunnstick.png";
+
+                frame.innerHTML = `
+                    <img src="${clip}" class="art-clip">
+                    <img src="${item.img}" class="main-art">
+                    <div class="art-info">♥ ${item.comment || "Pretty Art"} ♥</div>
+                    <div class="overlay">
+                        <button class="overlay-btn" onclick="window.viewArt('${item.id}')">VIEW FULL</button>
+                        <button class="overlay-btn" onclick="window.editArt('${item.id}')">EDIT ART</button>
+                        <button class="overlay-btn" onclick="window.deleteArt('${item.id}')">DELETE</button>
+                    </div>
+                `;
+
+                frame.addEventListener('click', function(e) {
+                    if (window.innerWidth <= 800 && e.target.className !== 'overlay-btn') {
+                        document.querySelectorAll('.art-frame').forEach(f => { if(f !== frame) f.classList.remove('active'); });
+                        frame.classList.toggle('active');
+                    }
+                });
+
+                gallery.prepend(frame);
+            });
+        }
+
+        window.publishArt = async () => {
+            const imgData = canvas.toDataURL("image/png");
+            const comment = document.getElementById('artComment').value;
+
+            if (editingFrameId) {
+                const index = galleryData.findIndex(i => i.id === editingFrameId);
+                if(index !== -1) {
+                    galleryData[index].img = imgData;
+                    galleryData[index].comment = comment;
+                }
+                editingFrameId = null;
+                document.getElementById('canvasTitle').innerText = "✧ OUR MAGICAL CANVAS ✧";
+                saveBtn.innerText = "Publish";
+            } else {
+                galleryData.push({
+                    id: 'art-' + Date.now(),
+                    img: imgData,
+                    comment: comment,
+                    rotation: Math.random(),
+                    clip: Math.random() > 0.5 ? "img/bunnstick.png" : "img/starstick.png"
+                });
+            }
+
+            await syncToCloud();
+            window.clearCanvas();
+            document.getElementById('artComment').value = "";
+        };
+
+        window.deleteArt = async (id) => {
+            galleryData = galleryData.filter(i => i.id !== id);
+            await syncToCloud();
+        };
+
+        window.viewArt = (id) => {
+            const item = galleryData.find(i => i.id === id);
+            if(item) {
+                document.getElementById('zoomedImg').src = item.img;
+                document.getElementById('zoomModal').style.display = 'flex';
+            }
+        };
+
+        window.editArt = (id) => {
+            const item = galleryData.find(i => i.id === id);
+            if(item) {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    document.getElementById('artComment').value = item.comment;
+                    hasDrawn = true;
+                    saveBtn.style.display = 'inline-block';
+                    editingFrameId = id;
+                    document.getElementById('canvasTitle').innerText = "✧ EDITING MAGICAL ART ✧";
+                    saveBtn.innerText = "Update Art";
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                };
+                img.src = item.img;
+            }
+        };
+
+        window.clearCanvas = () => {
+            ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            hasDrawn = false; saveBtn.style.display = 'none';
+            editingFrameId = null;
+            document.getElementById('canvasTitle').innerText = "✧ OUR MAGICAL CANVAS ✧";
+            saveBtn.innerText = "Publish";
+        };
+
+        document.getElementById('saveBtn').onclick = window.publishArt;
+        document.getElementById('clearBtn').onclick = window.clearCanvas;
+        document.getElementById('eraserBtn').onclick = function() {
+            isEraser = !isEraser; this.classList.toggle('active');
+            this.innerText = isEraser ? "Pen" : "Eraser";
+        };
+        document.getElementById('fileInput').onchange = (e) => {
+            if (e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    galleryData.push({
+                        id: 'art-' + Date.now(),
+                        img: ev.target.result,
+                        comment: "Uploaded Magic",
+                        rotation: Math.random(),
+                        clip: "img/starstick.png"
+                    });
+                    await syncToCloud();
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            }
+        };
+    </script>
+</body>
+</html>

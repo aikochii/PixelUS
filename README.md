@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/31063149/README.md)
 # ✧ PixelUs ✧
 
 Hello everyone!! 
@@ -8,7 +7,7 @@ Every couple who uses this site connects **their own free Google account** (Fire
 
 ## ✧ Try it / Deploy your own copy
 
-This is a 100% static site ,no backend to host, no server costs.
+This is a 100% static site — no backend to host, no server costs.
 
 1. Fork or download this repo.
 2. In your repo settings → **Pages** → set source to the `main` branch (root).
